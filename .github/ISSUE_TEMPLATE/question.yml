@@ -1,0 +1,19 @@
+name: Ask a question
+description: How to do something with RetroModern, or how to use its code
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [manual](https://brian-cervino.github.io/retromodern/guide/) covers every menu and control. On the FM-1, tap GLO in any menu to see what its controls do.
+  - type: textarea
+    id: question
+    attributes:
+      label: What would you like to know?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version of RetroModern do you have?
+      description: Only if it matters. Tap GLO on the FM-1 and go to the last menu, INFO.

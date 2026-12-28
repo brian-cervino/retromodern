@@ -1,0 +1,28 @@
+{
+  "scenes": "visuals",
+  "tagline": "Indietronica and glitch pop for the <span class=\"nb\">FM-1</span>",
+ "layers": ["#f0592f", "#fbf0dc", "#4fc0b2", "#f5b338", "#c3a9dc", "#f6a58c"],
+  "base": "hyperlands",
+  "english_only": true,
+  "name": "RetroModern",
+  "number": "FM-1_1972",
+  "brand": "RETROMODERN",
+  "slug": "retromodern",
+  "site_url": "https://brian-cervino.github.io/retromodern/",
+  "source_url": "https://github.com/brian-cervino/retromodern",
+  "source_label": "github.com/brian-cervino/retromodern",
+  "media": "docs/retromodern",
+  "bar": ["listen", "Listen"],
+  "after_href": "../../guide/#start",
+  "after_text": "afterGo",
+  "social": {
+    "": ["{{name}}: indietronica and glitch pop for the M-VAVE FM-1",
+         "Free firmware for warm, handmade electronic songs, with 210 sounds, 13 drum kits and 16 RetroFi effects. Hear it, then install it from your browser."],
+    "webapp/installer/": ["Install {{name}} on your FM-1",
+                          "Get 210 sounds, 13 drum kits and 16 RetroFi effects. Install from Chrome or Edge for free, and go back to M-VAVE's firmware whenever you like."],
+    "webapp/emu/": ["Play {{name}} in your browser",
+                    "The same firmware the FM-1 runs, with its sounds, sequencer, songs and visuals. No FM-1 needed."],
+    "guide/": ["{{name}} manual",
+               "How to use {{name}} on the M-VAVE FM-1: a three-step start, every page and control, all its sounds, kits and beats."]
+  }
+}

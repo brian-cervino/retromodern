@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RetroModern: indietronica and glitch pop for the FM-1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* RetroModern's home page: the manual's look (black ground, cream letters, flat colors, LANES). Its sounds and moving screens are the firmware's own:
+   home/make_media.sh. Nothing plays by itself. */
+:root{--bg:#0b0907;--card:#17110d;--line:#33291f;--tx:#fbf0dc;--mut:#c9bda9;--tomato:#f0592f;--mari:#f5b338;--teal:#4fc0b2;--cream:#fbf0dc;--lilac:#c3a9dc;--salmon:#f6a58c;--dark:#120c08;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 17px/1.55 "Inter Tight",Inter,system-ui,-apple-system,sans-serif}
+h1,h2,h3,p,ol,ul,figure{margin:0}
+h1,h2,h3{line-height:1.06;text-wrap:balance}
+a{color:var(--mari);text-underline-offset:3px}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+:focus-visible{outline:3px solid var(--mari);outline-offset:3px}
+.nb{white-space:nowrap}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:8px;font-weight:700;font-size:16.5px;text-decoration:none;background:#2a211a;color:var(--cream)}
+.btn:hover{background:#3a2e24}
+.btn.pri{background:var(--tomato);color:var(--dark)}.btn.pri:hover{background:#ff7048}
+.btn.dark{background:var(--dark);color:var(--cream)}.btn.dark:hover{background:#2a211a}
+.ic{flex:none;width:0;height:0;border-left:13px solid currentColor;border-top:8px solid transparent;border-bottom:8px solid transparent}
+[aria-pressed=true] .ic{width:13px;height:14px;border:0;background:currentColor}
+.msg{color:var(--salmon);font-size:15px}.msg:empty{display:none}
+
+/* hero: the lanes run in under the words, up between them and the screen, and out over it */
+.hero{position:relative;overflow:hidden}
+.hero>svg{position:absolute;inset:0;width:100%;height:100%}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 384px;column-gap:236px;min-height:760px}
+.say{padding:76px 0 214px;display:grid;gap:20px;align-content:start}
+.say h1{font-size:clamp(52px,7.1vw,92px);font-weight:800;letter-spacing:-.035em;line-height:.94;margin-left:-.04em}
+.say .tag{font-size:26px;line-height:1.2;font-weight:600;color:var(--mari)}
+.say p{max-width:46ch;font-size:18.5px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.hear{align-self:end;padding:0 0 46px;display:grid;gap:14px}
+.scr{display:block;position:relative;width:100%;background:#000;border-radius:10px;overflow:hidden}
+.scr canvas{display:block;margin:0 auto;width:100%;image-rendering:pixelated}
+.hear .scr{padding:12px;background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pick button{display:flex;gap:9px;align-items:center;justify-content:center;min-height:48px;border-radius:8px;background:#2a211a;font-weight:700;font-size:15.5px;padding:0 6px}
+.pick button:hover{background:#3a2e24}
+.pick button[aria-pressed=true]{background:var(--mari);color:var(--dark)}
+.pick .ic{transform:scale(.8)}
+.note{font-size:15px;color:var(--mut)}
+.mark{animation:run 1.2s linear infinite;animation-play-state:paused}
+.playing .mark{animation-play-state:running}
+@keyframes run{to{stroke-dashoffset:var(--to)}}
+@media (prefers-reduced-motion:reduce){.mark{animation:none}html{scroll-behavior:auto}}
+
+section{padding:104px 0 0;scroll-margin-top:-20px}
+section>.wrap{display:grid;gap:34px}
+.head{display:grid;gap:14px}
+.head h2{font-size:clamp(36px,5vw,60px);font-weight:800;letter-spacing:-.03em}
+.head p{font-size:19.5px;line-height:1.5;max-width:58ch}
+h3{font-size:23px;font-weight:700;letter-spacing:-.012em}
+
+/* RetroFi: one flat field, the effect in hand on the left, all sixteen on the right */
+.fi{background:var(--tomato);color:var(--dark);border-radius:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);overflow:hidden}
+.now{padding:34px;display:grid;grid-template-rows:1fr auto;gap:28px;min-height:430px}
+.now .nm{font-size:clamp(56px,7.6vw,96px);font-weight:800;letter-spacing:-.045em;line-height:.9;margin-left:-.05em}
+.now .ds{font-size:22px;line-height:1.3;font-weight:600;margin-top:14px;max-width:18ch;min-height:2.6em}
+.sw{display:flex;flex-wrap:wrap;gap:12px}
+.sw .btn{gap:11px}
+.sw .btn[disabled]{background:none;box-shadow:inset 0 0 0 2px rgba(18,12,8,.35);color:rgba(18,12,8,.62);cursor:default}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--dark);padding:2px}
+.grid button{background:var(--tomato);font-weight:800;font-size:17px;letter-spacing:.01em;padding:14px;min-height:92px;display:flex;align-items:flex-end}
+.grid button:hover{background:#ff7048}
+.grid button[aria-pressed=true]{background:var(--dark);color:var(--mari)}
+.fi+.note{margin-top:-18px}
+
+/* sounds: three columns, a color each */
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.col{background:var(--c);color:var(--dark);border-radius:14px;padding:26px 14px 14px;display:grid;grid-template-rows:auto 1fr auto;gap:12px}
+.col h3{font-size:30px;font-weight:800;letter-spacing:-.025em;padding:0 12px}
+.col p{padding:0 12px;font-weight:500;line-height:1.45}
+.col div{display:grid;gap:2px;margin-top:10px}
+.col button{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:50px;padding:0 14px;border-radius:7px;font-weight:700;background:rgba(18,12,8,.1)}
+.col button small{font-size:14.5px;font-weight:500}
+.col button:hover{background:rgba(18,12,8,.2)}
+.col button[aria-pressed=true]{background:var(--dark);color:var(--c)}
+
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 24px}
+.four figure{display:grid;gap:10px;align-content:start}
+.four img{display:block;width:240px;height:240px;max-width:100%;image-rendering:pixelated;border-radius:8px;background:#000;box-shadow:0 0 0 1px var(--line);margin-bottom:6px}
+.four p{color:var(--mut)}
+.more{font-weight:600}
+
+.vis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 24px}
+.vis button{display:grid;gap:10px;width:100%}
+.vis .scr{width:fit-content;max-width:100%;box-shadow:0 0 0 1px var(--line)}
+.vis button:hover .scr{box-shadow:0 0 0 2px var(--mut)}
+.vis button[aria-pressed=true] .scr{box-shadow:0 0 0 3px var(--mari)}
+.vis b{display:flex;gap:10px;align-items:center;font-size:19px;font-weight:700}
+.vis .ic{transform:scale(.75)}
+
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{background:var(--card);border-radius:14px;padding:30px;display:grid;gap:14px;align-content:start;justify-items:start}
+.card p{color:var(--mut);max-width:44ch}
+
+.go{background:var(--mari);color:var(--dark);margin-top:112px;padding:76px 0 84px}
+.go ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;counter-reset:n}
+.go li{counter-increment:n;display:grid;gap:12px;align-content:start;justify-items:start}
+.go li::before{content:counter(n);font-size:76px;line-height:.85;font-weight:800;letter-spacing:-.05em}
+.go .btn{margin-top:6px}
+
+@media (min-width:761px){.hlbar .hlbar-in{max-width:1180px;padding:0 28px}}
+footer{padding:52px 0 72px;color:var(--mut);font-size:15px}
+footer .wrap{display:grid;gap:14px}
+footer nav{display:flex;flex-wrap:wrap;gap:10px 22px;margin-bottom:12px}
+footer nav a{color:var(--tx);font-weight:600}
+footer p{max-width:84ch}
+
+@media (max-width:1060px){
+  .hero .wrap{grid-template-columns:minmax(0,1fr) 312px;column-gap:176px}
+  .four{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fi{grid-template-columns:minmax(0,1fr)}.now{min-height:0}
+}
+@media (max-width:860px){
+  .hero .wrap{grid-template-columns:minmax(0,1fr);min-height:0}
+  .say{padding:52px 0 0}.say h1{font-size:clamp(50px,15.4vw,96px)}.say .tag{font-size:23px}
+  .hear{width:min(330px,calc(100% - 86px));padding:154px 0 44px}
+  .pick{grid-template-columns:minmax(0,1fr)}
+  .cols,.two,.go ol{grid-template-columns:minmax(0,1fr)}
+  .vis{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px}
+  section{padding-top:80px;scroll-margin-top:44px}.hero{scroll-margin-top:96px}.go{margin-top:84px}
+}
+@media (max-width:560px){
+  .wrap{padding:0 18px}
+  .ctas .btn{flex:1 1 100%}
+  .now{padding:24px}
+  .grid button{font-size:14.5px;padding:10px;min-height:66px}
+  .four{grid-template-columns:minmax(0,1fr)}
+}
+#songs button{white-space:nowrap;padding-left:8px;padding-right:8px;gap:8px}
+</style>
+</head>
+<body>
+<!--HLBAR--><!--/HLBAR-->
+
+<div class="hero" id="listen">
+  <svg id="lanes" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="say">
+      <h1>RetroModern</h1>
+      <p class="tag">Indietronica and glitch pop for the <span class="nb">FM-1</span></p>
+      <p>Free firmware that turns your <span class="nb">FM-1</span> into a small studio for warm, handmade electronic songs. Write them, play them live, and use RetroFi effects to make any track sound like worn tape, a dusty record or a skipping CD.</p>
+      <div class="ctas"><a class="btn pri" href="webapp/installer/">Install on your FM-1</a><a class="btn" href="webapp/emu/">Play it in your browser</a></div>
+    </div>
+    <div class="hear">
+      <div class="scr"><canvas id="screen" width="240" height="240" role="img" aria-label="The FM-1's screen, moving with the song"></canvas></div>
+      <div class="pick" id="songs" role="group" aria-label="Hear a song"></div>
+      <p class="note">Press one to hear a song made with RetroModern.</p>
+      <p class="msg" id="msg" role="status"></p>
+    </div>
+  </div>
+</div>
+
+<main>
+<section id="retrofi"><div class="wrap">
+  <div class="head"><h2>Wear it in with RetroFi</h2>
+    <p>Turn one knob and your song sounds like it was found on an old tape. Choose from 16 effects, and give each of your four tracks its own.</p></div>
+  <div class="fi">
+    <div class="now"><div id="fxnow"><div class="nm"></div><p class="ds"></p></div>
+      <div class="sw"><button type="button" class="btn dark" id="fxplay" aria-pressed="false"><i class="ic"></i><span>Hear it</span></button></div></div>
+    <div class="grid" id="fx" role="group" aria-label="RetroFi effects"></div>
+  </div>
+  <p class="note">Here the effect is on the whole song. You choose how strong it is on your <span class="nb">FM-1</span>.</p>
+</div></section>
+
+<section id="sounds"><div class="wrap">
+  <div class="head"><h2>Dial in the perfect sound</h2>
+    <p>Choose from 210 sounds and 13 drum kits made for indie pop, indietronica and glitch pop. Press one to hear it.</p></div>
+  <div class="cols" id="cols">
+    <div class="col" style="--c:var(--teal)"><h3>Big and orchestral</h3><p>Make a chorus feel huge with tape strings, a choir, organs and brass.</p><div data-s="TAPE STRINGS|Strings;FOUR SINGERS|Choir;STRINGS & BRASS|Ensemble;BIG ROOM|Drum kit"></div></div>
+    <div class="col" style="--c:var(--mari)"><h3>Warm and worn</h3><p>Write on electric pianos, round basses and leads that slide from note to note.</p><div data-s="SUITCASE|Electric piano;VELVET GLIDE|Lead;WOOL BASS|Bass;RHYTHM BOX|Drum kit"></div></div>
+    <div class="col" style="--c:var(--lilac)"><h3>Handmade and glitchy</h3><p>Fill in the details with toy keyboards, music boxes, skips and drums made of paper.</p><div data-s="TOY PIANO|Toy;WIND-UP BOX|Music box;SKIPPER|Glitch;PAPER|Drum kit"></div></div>
+  </div>
+  <p class="more"><a href="guide/#sounds">See every sound and drum kit</a></p>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <div class="head"><h2>Turn any idea into a finished song</h2>
+    <p>Record a part while it's fresh, build the song around it, then play it live. It all happens on your <span class="nb">FM-1</span>.</p></div>
+  <div class="four">
+    <figure><img src="media/screen-seq.png" width="240" height="240" loading="lazy" alt="A melody on the FM-1's screen, with high notes at the top"><h3>Get your idea down</h3><p>Play along with the loop and RetroModern records you. You can also place notes and chords one at a time.</p><a class="more" href="guide/#write">How to record</a></figure>
+    <figure><img src="media/screen-drums.png" width="240" height="240" loading="lazy" alt="A beat on the FM-1's screen, with a row for each drum"><h3>Give it a beat</h3><p>Play the drums from the keys, or start from one of 12 patterns with a bass, a pad and a lead to match.</p><a class="more" href="guide/#drums">How to use drums</a></figure>
+    <figure><img src="media/screen-arrange.png" width="240" height="240" loading="lazy" alt="A song on the FM-1's screen, from verse to chorus to bridge"><h3>Build the whole song</h3><p>Name your verse and chorus, put them in order, and hear your song from start to finish.</p><a class="more" href="guide/#songs">How to arrange a song</a></figure>
+    <figure><img src="media/screen-perform.png" width="240" height="240" loading="lazy" alt="The four tracks and live controls on the FM-1's screen"><h3>Play it live</h3><p>Drop the drums, repeat a chorus or sweep a filter from the keys while the song plays.</p><a class="more" href="guide/#perform">How to play live</a></figure>
+  </div>
+</div></section>
+
+<section id="visuals"><div class="wrap">
+  <div class="head"><h2>Visuals that bring your song to life</h2>
+    <p>Give each song its own visual. It moves with the music and with every key you press. Here is the same song in all six.</p></div>
+  <div class="vis" id="vis"></div>
+</div></section>
+
+<section id="computer"><div class="wrap">
+  <div class="head"><h2>Work on a bigger screen</h2></div>
+  <div class="two">
+    <div class="card"><h3>Write a song on your computer</h3><p>See all four tracks at once and write with RetroModern's own sounds. Then connect your FM-1 and put the song on it.</p><a class="btn" href="webapp/sequencer/">Open the sequencer</a></div>
+    <div class="card"><h3>Make a sound your own</h3><p>Move a slider and hear the change on your FM-1, even while a song plays. You can back up your songs and sounds here too.</p><a class="btn" href="webapp/editor/">Open the editor</a></div>
+  </div>
+</div></section>
+
+<section class="go" id="start"><div class="wrap">
+  <div class="head"><h2>Start your first song</h2></div>
+  <ol>
+    <li><h3>Try it</h3><p>Play RetroModern with your computer keyboard. You don't need an FM-1.</p><a class="btn dark" href="webapp/emu/">Play it in your browser</a></li>
+    <li><h3>Install it</h3><p>Connect your FM-1 by USB and open the install page in Chrome or Edge. You can back up your songs and sounds there first, and go back to <span class="nb">M-VAVE's</span> own firmware from the same page.</p><a class="btn dark" href="webapp/installer/">Install on your FM-1</a></li>
+    <li><h3>Play</h3><p>A new song opens with a bass, tape strings, a lead and drums already loaded. Pick one and start playing.</p><a class="btn dark" href="guide/#start">Read the first steps</a></li>
+  </ol>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <nav aria-label="More"><a href="webapp/installer/">Install</a><a href="webapp/emu/">Play it in your browser</a><a href="webapp/sequencer/">Sequencer</a><a href="webapp/editor/">Editor</a><a href="guide/">Manual</a><a href="guide/RetroModern-Manual.pdf">Manual (PDF)</a><a href="releases/">Release notes</a></nav>
+  <p>RetroModern is free and open source (GPL-3.0). It is built on Hyperlands, which is built on Felucca by Leo Kuroshita (Hügelton Instruments). Some of its engines come from other FM-1 firmwares, and <a href="guide/#credits">the manual credits everyone</a>.</p>
+  <p>This is custom firmware, and you use it at your own risk. M-VAVE and FM-1 are trademarks of their owners.</p>
+</div></footer>
+
+<script>
+'use strict';
+const D='media/',FPS=44100/(5*22*32),$=i=>document.getElementById(i),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e},ic=()=>el('i',{className:'ic'});
+const FX=['VINYL|A dusty record, with soft crackles and pops','TOY|A small, crunchy sampler','DRIFT|Old tape that wanders in pitch','DOUBLE|A second player beside the first','FLANGE|Two tape machines sliding apart','ROTARY|A spinning organ speaker','THROB|A pulse in time with the song','SWEEP|A filter that opens and closes in time','CHOP|The sound cut into a rhythm','SLAP|A short tape echo','DEEP|An octave added underneath','WORN|A worn-out tape that drops out','BACK|Pieces of the sound played backward','GATE|A tight, gated pulse','SKIP|A CD that keeps skipping','GRAMO|A wind-up record player'].map(x=>x.split('|'));
+const SONGS=[['Plucker','song-plucker',398,110],['Tiptoe','song-tiptoe',397,260],['Quiet','song-quiet',323,250]],VIS=[['LANES','lanes',60],['ARCS','arcs',60],['PIVOT','pivot',60],['DOTS','dots',36],['FOLD','fold',60],['TRACKS','tracks',60]];
+let stopNow=null;                                        /* whatever is playing: only one thing at a time */
+const halt=()=>{const s=stopNow;stopNow=null;if(s)s()},fail=()=>{halt();$('msg').textContent="That didn't load. Check your connection and try again."};
+const press=(b,on)=>b.setAttribute('aria-pressed',on);
+
+/* ---- a moving screen with its sound: sheets of 240 x 240 frames, 12 a row, following the sound's clock */
+const sheets={},sheet=n=>sheets[n]||(sheets[n]=new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>{delete sheets[n];j()};i.src=D+n+'.webp'}));
+const put=(c,i,f)=>{const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(i,f%12*240,(f/12|0)*240,240,240,0,0,240,240)};
+function clip(c,b,pic,snd,n,rest){                        /* press: play it from its start, or stop it */
+  const show=()=>sheet(pic).then(i=>{if(c._on!==b)put(c,i,rest)}).catch(()=>{});
+  b.onclick=()=>{
+    if(b.getAttribute('aria-pressed')==='true')return halt();
+    halt();$('msg').textContent='';
+    const a=new Audio(D+snd+'.flac');let live=true;c._on=b;press(b,true);
+    stopNow=()=>{live=false;a.pause();press(b,false);c._on=null;document.body.classList.remove('playing');show()};
+    a.onended=()=>{if(live)halt()};
+    const p=a.play();                                     /* (inside the press, or phones refuse it) */
+    Promise.all([sheet(pic),p]).then(([i])=>{if(!live)return;document.body.classList.add('playing');
+      const s=()=>{if(!live)return;put(c,i,Math.min(n-1,a.currentTime*FPS|0));requestAnimationFrame(s)};s()}).catch(()=>{if(live)fail()});
+  };
+  return show;
+}
+SONGS.forEach(([t,f,n,r],i)=>{const b=el('button',{type:'button'},ic(),t);press(b,false);$('songs').append(b);const show=clip($('screen'),b,f,f,n,r);if(!i)show()});
+VIS.forEach(([t,f,r])=>{const c=el('canvas',{width:240,height:240}),b=el('button',{type:'button'},el('span',{className:'scr'},c),el('b',{},ic(),t));b.setAttribute('aria-label','Play '+t);press(b,false);$('vis').append(b);
+  const show=clip(c,b,'visual-'+f,'visual',103,r);new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();show()}},{rootMargin:'600px'}).observe(b)});
+
+/* ---- sounds on their own */
+document.querySelectorAll('[data-s]').forEach(d=>d.dataset.s.split(';').forEach(x=>{const [n,k]=x.split('|'),b=el('button',{type:'button'},ic(),n,el('small',{},k));press(b,false);d.append(b);
+  b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return halt();halt();$('msg').textContent='';const a=new Audio(D+'one-'+n.toLowerCase().replace(/[^a-z]+/g,'-')+'.flac');let live=true;press(b,true);
+    stopNow=()=>{live=false;a.pause();press(b,false)};a.onended=()=>{if(live)halt()};a.play().catch(()=>{if(live)fail()})}}));
+
+/* ---- RetroFi: one loop, recorded once clean and once with each effect; a change keeps its place in the song */
+let ac,t0=0,src=null,want=0,fx=1,run=false;const bufs={};
+const buf=n=>bufs[n]||(bufs[n]=fetch(D+'fx-'+n+'.flac').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((r,j)=>ac.decodeAudioData(b,r,j))).catch(e=>{delete bufs[n];throw e}));
+const drop=()=>{if(src){const s=src;src=null;s.g.gain.setTargetAtTime(0,ac.currentTime,.012);s.n.stop(ac.currentTime+.12)}};
+function paint(){const n=$('fxnow');n.firstChild.textContent=FX[fx-1][0];n.lastChild.textContent=FX[fx-1][1];
+  [...$('fx').children].forEach((b,i)=>press(b,run&&i===fx-1));press($('fxplay'),run);$('fxplay').lastChild.textContent=run?'Stop':'Hear it'}
+function sound(){
+  const n=fx,id=++want;
+  if(!run){halt();run=true;t0=0;stopNow=()=>{run=false;want++;drop();paint()}}
+  $('msg').textContent='';paint();
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+  buf(n).then(b=>{if(id!==want||!run)return;const s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime+.02;s.buffer=b;s.loop=true;s.connect(g);g.connect(ac.destination);
+    if(!t0)t0=t;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.03);drop();s.start(t,(t-t0)%b.duration);src={n:s,g}}).catch(()=>{if(id===want)fail()});
+}
+FX.forEach(([n],i)=>{const b=el('button',{type:'button'},n);$('fx').append(b);b.onclick=()=>{if(run&&fx===i+1)return halt();fx=i+1;sound()}});
+$('fxplay').onclick=()=>run?halt():sound();paint();
+addEventListener('pagehide',halt);
+
+/* ---- the lanes: in from the left under the words, up beside the screen, out over it. On a phone: in from the left, round, and down beside the screen */
+const COL=['#f0592f','#fbf0dc','#4fc0b2','#f5b338','#f0592f'],DK='#120c08';
+function lanes(){
+  const h=$('listen'),W=h.clientWidth,H=h.clientHeight,b=h.getBoundingClientRect(),s=h.querySelector('.scr').getBoundingClientRect(),y=h.querySelector('.ctas').getBoundingClientRect().bottom-b.top,small=innerWidth<=860;
+  const sl=s.left-b.left,sr=s.right-b.left,st=s.top-b.top,u=small?16:innerWidth<=1060?22:28,ri=small?26:u*1.5;let o='',e='';
+  for(let i=0;i<5;i++){
+    let d;const k=(i+.5)*u;
+    if(small){const r=ri+(4.5-i)*u,Y=y+34+k,X=sr+16+5*u-k;d=`M-30 ${Y}H${X-r}A${r} ${r} 0 0 1 ${X} ${Y+r}V${H+30}`;if(i===1||i===3)e+=eye(X,st+(i===1?.36:.74)*(s.height),u);if(i===2)e+=eye(X-r-60,Y,u)}
+    else{const g=(sl-5*u)-(sl-u*8.2)>0?sl-u*1.35-5*u:0,X=g+k,r1=ri+k,r2=ri+(5*u-k),Y=H-44-5*u+(k),T=st-u*1.05-5*u+k;                      /* the outer lane below is the inner one above */
+      d=`M-30 ${Y}H${X-r1}A${r1} ${r1} 0 0 0 ${X} ${Y-r1}V${T+r2}A${r2} ${r2} 0 0 1 ${X+r2} ${T}H${W+30}`;
+      if(i===0)e+=eye(W*.16,Y,u);if(i===3)e+=eye(X,(Y+T)/2-20,u);if(i===2)e+=eye(X-r1-u*3,Y,u);if(i===1)e+=eye(X+r2+u*7,T,u);if(i===4)e+=eye(X+r2+u*2,T,u)}
+    const p=u*3.8;o+=`<path d="${d}" stroke="${COL[i]}" stroke-width="${u*.86}"/><path class="mark" d="${d}" stroke="${DK}" stroke-width="${u*.17}" stroke-linecap="round" stroke-dasharray="${u*1.5} ${u*2.3}" stroke-dashoffset="${i*u*1.1}" style="--to:${i*u*1.1-p}px"/>`}
+  $('lanes').innerHTML=`<g fill="none">${o}</g>${e}`;
+}
+const eye=(x,y,u)=>`<circle cx="${x}" cy="${y}" r="${u*.36}" fill="#fbf0dc" stroke="${DK}" stroke-width="${u*.16}"/><circle cx="${x}" cy="${y}" r="${u*.1}" fill="${DK}"/>`;
+function fit(){                                           /* the screens at whole dots of the display, so every pixel is the same size */
+  const r=devicePixelRatio||1;document.querySelectorAll('.scr').forEach(p=>{const s=getComputedStyle(p),w=p.parentNode.clientWidth-parseFloat(s.paddingLeft)*2,c=p.firstElementChild,q=Math.floor(w*r/240+.01);c.style.width=q>=1?q*240/r+'px':'100%'});lanes()}
+fit();addEventListener('resize',fit);if(document.fonts)document.fonts.ready.then(fit);
+</script>
+</body>
+</html>

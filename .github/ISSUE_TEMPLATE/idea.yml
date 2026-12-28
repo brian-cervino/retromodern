@@ -1,0 +1,38 @@
+name: Share an idea
+description: Something you'd like RetroModern to do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's your idea?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would it help you do?
+      description: Tell us how you make music now and where this would fit in. This helps us the most.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about?
+      options:
+        - Sounds
+        - Drum kits
+        - RetroFi effects
+        - Recording and writing songs
+        - Playing live
+        - Visuals, menus and controls
+        - Sequencer or editor on the website
+        - Connecting other gear (USB, MIDI or sync)
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Do you have an example?
+      description: Add a link, a sketch or a recording. Only share what you're allowed to.

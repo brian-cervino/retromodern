@@ -1,0 +1,62 @@
+name: Report a problem
+description: Something in RetroModern or on its website doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping. Please report one problem at a time.
+
+        **If an install stopped halfway,** unplug the USB cable, plug it back in and press Install again. If that doesn't work, tell us here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Tell us what you expected too. You can add a photo or a short video.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      description: List the buttons, keys and knobs you used, in order.
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - On the FM-1
+        - Installing or updating
+        - Sequencer on the website
+        - Editor on the website
+        - Playing it in the browser
+        - Connected to other gear (USB, MIDI or sync)
+        - Somewhere else
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version of RetroModern do you have?
+      description: Tap GLO on the FM-1 and go to the last menu, INFO. If you can't get there, write "don't know".
+      placeholder: "1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: crash
+    attributes:
+      label: Did it crash, freeze or crackle?
+      description: |
+        Tell us which sounds, drum kits and RetroFi effects you were using, and on which tracks.
+        If you saw a red screen, add a photo of its numbers.
+  - type: input
+    id: computer
+    attributes:
+      label: Your computer and browser
+      description: Only if you were using a computer.
+      placeholder: "macOS 26, Chrome"

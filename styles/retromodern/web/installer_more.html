@@ -1,0 +1,48 @@
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <section class="keep">
+    <h2 data-t="keepT"></h2>
+    <div class="three">
+      <div><h3 data-t="k1"></h3><p data-t="k1b"></p></div>
+      <div><h3 data-t="k2"></h3><p data-t="k2b"></p><button type="button" class="link" id="back-up-now" data-t="k2go"></button></div>
+      <div><h3 data-t="k3"></h3><p data-t="k3b"></p><button type="button" class="link" id="show-stock" data-t="k3go"></button></div>
+    </div>
+  </section>
+
+  <section class="next">
+    <h2 data-t="nextT"></h2>
+    <div class="three">
+      <div><h3 data-t="n1"></h3><p data-t="n1b"></p><a class="btn" href="../../guide/#start" data-t="afterGo"></a></div>
+      <div><h3 data-t="n2"></h3><p data-t="n2b"></p><a class="btn" href="../sequencer/" data-t="n2go"></a></div>
+      <div><h3 data-t="n3"></h3><p data-t="n3b"></p><a class="btn" href="../editor/" data-t="edGo"></a></div>
+    </div>
+  </section>
+
+  <h2 class="help" data-t="helpT"></h2>
+  <script>
+  /* the lanes: a cable from the left edge into the card (from below; on a phone from above) */
+  (() => {
+    const hero = document.querySelector(".hero"), card = hero.querySelector(".card"), steps = hero.querySelector(".left");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("aria-hidden", "true"); hero.append(svg);
+    const COL = ["#f0592f", "#fbf0dc", "#4fc0b2", "#f5b338", "#f0592f"], DK = "#120c08";
+    const eye = (x, y, u) => `<circle cx="${x}" cy="${y}" r="${u * .36}" fill="#fbf0dc" stroke="${DK}" stroke-width="${u * .16}"/><circle cx="${x}" cy="${y}" r="${u * .1}" fill="${DK}"/>`;
+    function draw() {
+      const s = svg.getBoundingClientRect(), c = card.getBoundingClientRect(), l = steps.getBoundingClientRect(), W = s.width, H = s.height;
+      const small = innerWidth <= 860, u = small ? 16 : innerWidth <= 1060 ? 23 : 28, ri = u * 1.3;
+      const cx = c.left - s.left + (small ? c.width * .62 : c.width * .5), top = c.top - s.top, end = c.bottom - s.top;
+      let o = "", e = "";
+      for (let i = 0; i < 5; i++) {
+        const k = (i + .5) * u; let d;
+        if (small) { const Y = l.bottom - s.top + 34 + k, X = cx + 2.5 * u - k, r = ri + 5 * u - k;       /* in from the left, then down */
+          d = `M-30 ${Y}H${X - r}A${r} ${r} 0 0 1 ${X} ${Y + r}V${top + 20}`; if (i === 1 || i === 3) e += eye(i === 1 ? W * .2 : W * .36, Y, u); }
+        else { const Y = H - 44 - 5 * u + k, X = cx - 2.5 * u + k, r = ri + k;                            /* in from the left, then up */
+          d = `M-30 ${Y}H${X - r}A${r} ${r} 0 0 0 ${X} ${Y - r}V${end - 20}`; if (i === 0) e += eye(W * .13, Y, u); if (i === 2) e += eye(W * .37, Y, u); if (i === 3) e += eye(W * .24, Y, u); }
+        const p = u * 3.8;
+        o += `<path d="${d}" stroke="${COL[i]}" stroke-width="${u * .86}"/><path class="mark" d="${d}" stroke="${DK}" stroke-width="${u * .17}" stroke-linecap="round" stroke-dasharray="${u * 1.5} ${u * 2.3}" stroke-dashoffset="${i * u * 1.1}" style="--to:${i * u * 1.1 - p}px"/>`;
+      }
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = `<g fill="none">${o}</g>${e}`;
+    }
+    new ResizeObserver(draw).observe(hero); new ResizeObserver(draw).observe(card); addEventListener("resize", draw); document.fonts?.ready.then(draw);
+    document.getElementById("back-up-now").onclick = () => { card.scrollIntoView({ block: "center" }); document.getElementById("save").click(); };
+    document.getElementById("show-stock").onclick = () => { const d = document.getElementById("stock-file").closest("details"); d.open = true; d.scrollIntoView({ block: "center" }); d.querySelector("summary").focus({ preventScroll: true }); };
+  })();
+  </script>

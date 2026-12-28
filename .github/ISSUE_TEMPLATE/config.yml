@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Read the manual
+    url: https://brian-cervino.github.io/retromodern/guide/
+    about: See how every menu, button and knob works. Your answer may already be there.
+  - name: Use RetroModern's code in your own firmware
+    url: https://github.com/brian-cervino/retromodern/blob/main/DEVELOPERS.md
+    about: See what you can reuse, where it is and how to add it.
