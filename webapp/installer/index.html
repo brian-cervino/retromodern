@@ -1,0 +1,1748 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only
+     Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments; Hyperlands -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install RetroModern on your FM-1</title>
+<meta name="description" content="Get 210 sounds, 13 drum kits and 16 RetroFi effects. Install from Chrome or Edge for free, and go back to M-VAVE&#x27;s firmware whenever you like.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RetroModern">
+<meta property="og:url" content="https://brian-cervino.github.io/retromodern/webapp/installer/">
+<meta property="og:title" content="Install RetroModern on your FM-1">
+<meta property="og:description" content="Get 210 sounds, 13 drum kits and 16 RetroFi effects. Install from Chrome or Edge for free, and go back to M-VAVE&#x27;s firmware whenever you like.">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://brian-cervino.github.io/retromodern/media/social.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="RetroModern, free firmware for the M-VAVE FM-1, beside its home screen">
+<style>
+:root{--bg:#06070c;--card:#11121b;--line:#24263a;--line2:#3a3d55;--tx:#ececf3;--mut:#9a9eb6;--bass:#e0a050;--lead:#3fb8e8;--pad:#2fc4a0;--keys:#e8609e;--tex:#9b7cf0;--ok:#2ee67f;--bad:#ff7a6b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Inter Tight",Inter,system-ui,-apple-system,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:56px 24px 64px}
+h1{margin:0;font-size:clamp(36px,5vw,52px);line-height:1.05;font-weight:800;text-wrap:balance}
+h2{margin:0;font-size:clamp(26px,3.4vw,36px);line-height:1.1;font-weight:800;text-wrap:balance}
+p{margin:0}.tag{margin-top:10px;font-size:20px;color:var(--mut)}.tag:empty{display:none}a{color:inherit}.mut{color:var(--mut)}
+button,.btn{font:inherit;font-weight:700;min-height:44px;padding:10px 20px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--tx);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover:not(:disabled),.btn:hover{border-color:#6a6e8e}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--lead);outline-offset:3px}
+.pri{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.big{min-height:58px;font-size:18px;width:100%}
+.link{background:none;border:0;padding:0;min-height:32px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.left{display:flex;flex-direction:column;gap:32px}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px}
+.steps i{font-style:normal;width:44px;height:44px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px}
+.steps b{font-size:19px;display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:20px;min-height:340px}
+.conn{display:flex;align-items:center;gap:10px;font-size:15px;min-height:24px;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;background:#565a75;flex:none}.on .dot{background:var(--ok)}
+.ver{font-size:34px;font-weight:800;line-height:1.1}
+.rel{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:8px;font-size:15px}.rel a{color:var(--mut)}.rel a:hover{color:var(--tx)}
+.acts{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:15px}
+#busy{display:flex;flex-direction:column;gap:14px;flex:1;justify-content:center}
+.pct{font-size:64px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.track{height:14px;border-radius:7px;background:#24263a;overflow:hidden}
+.track i{display:block;height:100%;width:0;border-radius:7px;background:var(--pad);transition:width .25s linear}
+.step{font-weight:700;font-size:19px}
+.msg{font-size:16px;line-height:1.5;border:1px solid var(--line2);border-radius:12px;padding:14px 16px;overflow-wrap:anywhere}.msg b{display:block;font-size:18px;margin-bottom:4px}.msg b:empty{display:none}.msg.bad{border-color:var(--bad)}.msg.good{border-color:var(--ok)}.msg.bad b{color:var(--bad)}.msg.good b{color:var(--ok)}
+#ask:focus{outline:none}#ask{display:flex;flex-direction:column;gap:16px;flex:1;justify-content:center}#ask b{font-size:24px;line-height:1.2}#ask p{white-space:pre-line;overflow-wrap:anywhere}#ask div{display:flex;flex-wrap:wrap;gap:10px}
+.ed{margin-top:72px;border:1px solid var(--line);border-radius:18px;background:var(--card);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);overflow:hidden}
+.ed-t{padding:40px;display:flex;flex-direction:column;gap:18px;align-items:flex-start;justify-content:center}
+.ed-t p{max-width:44ch}
+.ed-v{background:#0b0c14;border-left:1px solid var(--line);padding:32px;display:grid;grid-template-columns:1fr 1fr;gap:18px;align-content:center}
+.ed-v div{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card)}
+.ed-v svg{display:block;width:100%;height:auto}.ed-v b{font-size:14px;display:block;margin-bottom:8px}
+.fold{margin-top:56px;max-width:760px}
+details{border-top:1px solid var(--line);padding:16px 0}
+summary{font-weight:700;font-size:17px;cursor:pointer}
+details>*+*{margin-top:12px}details p,details label{color:var(--mut);max-width:68ch}
+details .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.small{font-size:14px}
+pre{font-size:12px;color:var(--mut);white-space:pre-wrap;margin:0}
+.lang{font-size:14px;color:var(--mut)}
+[hidden]{display:none!important}
+@media (max-width:860px){.hero,.ed{grid-template-columns:minmax(0,1fr)}.hero{gap:36px}.ed-v{border-left:0;border-top:1px solid var(--line);padding:20px}.ed-t{padding:28px}main{padding-top:36px}.ed{margin-top:48px}}
+@media (prefers-reduced-motion:reduce){.track i{transition:none}}
+/* RetroModern's look for the install page: the home page's (black ground, cream letters, flat colors), on web/index_pkg.html's own layout.
+   The five lanes are the USB cable: they run into the card (installer_more.html draws them), and they fill up while it installs. */
+:root{--bg:#0b0907;--card:#17110d;--line:#33291f;--line2:#4a3c2f;--tx:#fbf0dc;--mut:#c9bda9;--bass:#f0592f;--pad:#f5b338;--lead:#4fc0b2;--ok:#4fc0b2;--bad:#f6a58c;--dark:#120c08;--lilac:#c3a9dc}
+html{background:var(--bg)}body{font-size:17px;line-height:1.55;overflow-x:hidden}
+main{max-width:1180px;padding:0 28px 88px}
+.hlbar .hlbar-in{max-width:1180px}
+h1{font-size:clamp(46px,6.9vw,88px);line-height:.94;letter-spacing:-.035em;margin-left:-.04em}
+h2{font-size:clamp(34px,4.6vw,56px);line-height:1.04;letter-spacing:-.03em}
+h3{margin:0;font-size:23px;line-height:1.15;font-weight:700;letter-spacing:-.012em;text-wrap:balance}
+.tag{margin-top:18px;font-size:26px;line-height:1.2;font-weight:600;color:var(--pad);text-wrap:balance}
+.nb{white-space:nowrap}.lede{margin-top:18px;font-size:18.5px;max-width:46ch}
+button,.btn{min-height:48px;padding:0 22px;border-radius:8px;border:0;background:#2a211a;font-size:16.5px}
+button:hover:not(:disabled),.btn:hover{background:#3a2e24}
+.pri{background:var(--bass);color:var(--dark)}button.pri:hover:not(:disabled),.btn.pri:hover{background:#ff7048}
+.big{min-height:62px;font-size:19px}
+.link,button.link:hover:not(:disabled){background:none}.link{font-size:16px;min-height:44px}
+:focus-visible{outline:3px solid var(--pad);outline-offset:3px}
+
+.hero{position:relative;isolation:isolate;gap:64px;align-items:start;padding:72px 0 250px}
+.hero>svg{position:absolute;top:0;left:50%;width:100vw;height:100%;transform:translateX(-50%);z-index:-1;overflow:visible}
+.left{gap:40px}ol.steps{gap:26px}
+.steps li{grid-template-columns:44px minmax(0,1fr);gap:18px}
+.steps i{width:auto;height:auto;border:0;display:block;font-size:60px;line-height:.8;letter-spacing:-.05em;padding-top:3px}
+.steps b{font-size:21px;line-height:1.3;letter-spacing:-.01em}
+.card{border:0;border-radius:14px;padding:32px;box-shadow:0 0 0 1px var(--line);margin-top:6px;min-height:356px}
+.conn{font-size:16px}.dot{background:#6b5b4b}
+.ver{font-size:42px;letter-spacing:-.03em}.rel{font-size:16px}.acts{font-size:16px}
+.msg{border:0;border-radius:10px;padding:16px 18px;background:#2a211a}.msg.good{background:var(--lead);color:var(--dark)}.msg.bad{background:var(--bad);color:var(--dark)}
+.msg.good b,.msg.bad b{color:inherit}.msg b{font-size:19px;line-height:1.3}
+#ask b{font-size:27px;line-height:1.12;letter-spacing:-.02em}
+.pct{font-size:88px;letter-spacing:-.05em}
+.track{height:100px;border-radius:0;background:linear-gradient(#f0592f 0 16px,#0000 16px 21px,#fbf0dc 21px 37px,#0000 37px 42px,#4fc0b2 42px 58px,#0000 58px 63px,#f5b338 63px 79px,#0000 79px 84px,#f0592f 84px);background-blend-mode:normal;position:relative}
+.track::before{content:"";position:absolute;inset:0;background:rgba(23,17,13,.84)}
+.track i{position:relative;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='100' stroke='%23120c08' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M4 8H28M20 29H44M36 50H58M8 71H32M24 92H48'/%3E%3C/svg%3E") 0 0/60px 100px repeat-x,linear-gradient(#f0592f 0 16px,#0000 16px 21px,#fbf0dc 21px 37px,#0000 37px 42px,#4fc0b2 42px 58px,#0000 58px 63px,#f5b338 63px 79px,#0000 79px 84px,#f0592f 84px)}
+.step{font-size:21px;line-height:1.3}
+#busy:not([hidden]) .track i{animation:go 1.4s linear infinite}
+@keyframes go{to{background-position:60px 0,0 0}}
+/* the cable moves while an FM-1 is connected */
+.mark{animation:run 1.2s linear infinite;animation-play-state:paused}
+.hero:has(#conn.on) .mark,.hero:has(#busy:not([hidden])) .mark{animation-play-state:running}
+@keyframes run{to{stroke-dashoffset:var(--to)}}
+@media (prefers-reduced-motion:reduce){.mark,#busy:not([hidden]) .track i{animation:none}}
+
+.keep{background:var(--pad);color:var(--dark);border-radius:14px;padding:44px;display:grid;gap:34px}
+.keep a,.keep button{color:inherit}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}
+.three>div{display:grid;gap:12px;align-content:start;justify-items:start}
+.keep p{font-weight:500;line-height:1.48}
+.keep .link{font-weight:700;text-align:left;justify-content:flex-start}
+.next{display:grid;gap:34px;margin-top:104px}
+.next .three{gap:20px}
+.next .three>div{background:var(--card);border-radius:14px;padding:28px;grid-template-rows:auto 1fr auto;gap:14px}
+.next p{color:var(--mut)}.next .btn{margin-top:6px}
+.help{margin-top:104px}
+.fold{margin-top:30px;max-width:none}
+details{padding:0}summary{font-size:19px;padding:18px 0;min-height:60px}
+details[open]{padding-bottom:26px}details[open]>summary{padding-bottom:10px}
+details p,details label{max-width:72ch}
+details.small{font-size:16px}
+details a{color:var(--pad)}
+summary:hover{color:var(--pad)}
+input[type=checkbox]{width:20px;height:20px;vertical-align:-4px;margin-right:6px;accent-color:var(--pad)}
+input[type=file]{font:inherit;color:var(--tx)}input::file-selector-button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;margin-right:14px;border:0;border-radius:8px;background:#2a211a;color:var(--tx);cursor:pointer}
+@media (max-width:1060px){.hero{gap:44px}.steps li{gap:12px}}
+@media (max-width:860px){
+  .hero{grid-template-columns:minmax(0,1fr);gap:0;padding:48px 0 72px}.card{margin-top:176px;min-height:0}
+  .three{grid-template-columns:minmax(0,1fr)}.keep{padding:32px 26px}.next,.help{margin-top:80px}
+}
+@media (max-width:560px){main{padding:0 18px 64px}.card{padding:24px 20px}.tag{font-size:23px}h1{font-size:clamp(46px,15vw,88px)}#ask div button{flex:1 1 100%}.acts{flex-direction:column;align-items:flex-start}}
+/* what happened, then what to do next, before everything else in the card */
+.card #conn{order:-3}.card #note{order:-2}.card #after{order:-1;min-height:62px;font-size:19px}
+/* a question, a result or the bar scrolls into view below the top bar, never under it */
+#ask,#note,#bar{scroll-margin:120px 0 28px}
+</style>
+</head>
+<body>
+<!--HLBAR--><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+.hlbar{position:sticky;top:0;z-index:50;background:rgba(6,7,12,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid #24263a;font-family:"Inter Tight",Inter,system-ui,-apple-system,sans-serif;color:#ececf3}
+.hlbar.flat{position:relative}
+.hlbar-in{max-width:1120px;margin:0 auto;padding:0 24px;min-height:60px;display:flex;align-items:center;gap:22px}
+.hlbar a{text-decoration:none;color:inherit}
+.hlbar-brand{font-weight:800;letter-spacing:.08em;font-size:15px;margin-right:auto}
+.hlbar nav{display:flex;gap:22px}
+.hlbar nav a{font-size:14px;font-weight:600;color:#9a9eb6;white-space:nowrap}
+.hlbar nav a:hover,.hlbar nav a[aria-current]{color:#ececf3}
+.hlbar-cta{font-size:14px;font-weight:700;background:#ececf3;color:#06070c!important;padding:8px 16px;border-radius:10px;white-space:nowrap}
+@media (max-width:760px){.hlbar-in{flex-wrap:wrap;gap:0 16px;padding:10px 16px 0}.hlbar nav{order:3;width:100%;overflow-x:auto;gap:20px;padding:10px 0 12px;scrollbar-width:none}.hlbar nav::-webkit-scrollbar{display:none}}
+@media print{.hlbar{display:none}}
+</style>
+<header class="hlbar"><div class="hlbar-in"><a class="hlbar-brand" href="../../">RETROMODERN</a><nav aria-label="RetroModern"><a href="../../#listen">Listen</a><a href="../../#how">How it works</a><a href="../../webapp/emu/">Emulator</a><a href="../../guide/">Manual</a><a href="../../webapp/sequencer/">Sequencer</a><a href="../../webapp/editor/">Editor</a><a href="https://github.com/brian-cervino/retromodern">Source</a></nav><a class="hlbar-cta" href="../../webapp/installer/">Install</a></div></header><!--/HLBAR-->
+<main>
+  <div class="hero">
+    <div class="left">
+      <div><h1 data-t="title"></h1><p class="tag">Indietronica and glitch pop for the <span class="nb">FM-1</span></p><p class="lede" data-t="lede"></p></div>
+      <ol class="steps">
+        <li><i style="color:var(--bass)" aria-hidden="true">1</i><div><b data-t="s1"></b><span class="mut" data-t="s1b"></span></div></li>
+        <li><i style="color:var(--pad)" aria-hidden="true">2</i><div><b data-t="s2"></b><span class="mut" data-t="s2b"></span></div></li>
+        <li><i style="color:var(--lead)" aria-hidden="true">3</i><div><b data-t="s3"></b><span class="mut" data-t="s3b"></span></div></li>
+      </ol>
+    </div>
+    <section class="card" aria-label="Install">
+      <div class="conn" id="conn"><span class="dot" aria-hidden="true"></span><b id="conn-t"></b><span class="mut" id="conn-v"></span></div>
+      <div class="msg" id="note" role="status" aria-live="polite" hidden><b id="note-t"></b><span id="status"></span></div>
+      <div id="idle" style="display:contents">
+        <div><div class="ver" id="ver"></div><p class="rel" id="rel"><a id="news" href="../../releases/" data-t="news"></a><a id="all-news" href="../../releases/" data-t="allNews"></a></p></div>
+        <button id="go" class="pri big" disabled></button>
+        <div class="acts"><button class="link" id="save" data-t="backupAll"></button><button class="link" id="load" data-t="restoreAll"></button>
+          <input id="load-file" type="file" accept=".json,application/json" hidden></div>
+      </div>
+      <div id="busy" hidden>
+        <div class="pct" id="pct">0%</div>
+        <div class="track" id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="step"><i></i></div>
+        <div><div class="step" id="step"></div><p class="mut" id="keep"></p></div>
+      </div>
+      <div id="ask" role="dialog" aria-labelledby="ask-t" aria-describedby="ask-p" tabindex="-1" hidden><b id="ask-t"></b><p id="ask-p"></p>
+        <div><button class="pri" id="ask-yes"></button><button id="ask-again" hidden></button><button id="ask-no"></button></div></div>
+      <a class="btn" id="after" href="../../guide/#start" data-t="afterGo" hidden></a>
+    </section>
+  </div>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <section class="keep">
+    <h2 data-t="keepT"></h2>
+    <div class="three">
+      <div><h3 data-t="k1"></h3><p data-t="k1b"></p></div>
+      <div><h3 data-t="k2"></h3><p data-t="k2b"></p><button type="button" class="link" id="back-up-now" data-t="k2go"></button></div>
+      <div><h3 data-t="k3"></h3><p data-t="k3b"></p><button type="button" class="link" id="show-stock" data-t="k3go"></button></div>
+    </div>
+  </section>
+
+  <section class="next">
+    <h2 data-t="nextT"></h2>
+    <div class="three">
+      <div><h3 data-t="n1"></h3><p data-t="n1b"></p><a class="btn" href="../../guide/#start" data-t="afterGo"></a></div>
+      <div><h3 data-t="n2"></h3><p data-t="n2b"></p><a class="btn" href="../sequencer/" data-t="n2go"></a></div>
+      <div><h3 data-t="n3"></h3><p data-t="n3b"></p><a class="btn" href="../editor/" data-t="edGo"></a></div>
+    </div>
+  </section>
+
+  <h2 class="help" data-t="helpT"></h2>
+  <script>
+  /* the lanes: a cable from the left edge into the card (from below; on a phone from above) */
+  (() => {
+    const hero = document.querySelector(".hero"), card = hero.querySelector(".card"), steps = hero.querySelector(".left");
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("aria-hidden", "true"); hero.append(svg);
+    const COL = ["#f0592f", "#fbf0dc", "#4fc0b2", "#f5b338", "#f0592f"], DK = "#120c08";
+    const eye = (x, y, u) => `<circle cx="${x}" cy="${y}" r="${u * .36}" fill="#fbf0dc" stroke="${DK}" stroke-width="${u * .16}"/><circle cx="${x}" cy="${y}" r="${u * .1}" fill="${DK}"/>`;
+    function draw() {
+      const s = svg.getBoundingClientRect(), c = card.getBoundingClientRect(), l = steps.getBoundingClientRect(), W = s.width, H = s.height;
+      const small = innerWidth <= 860, u = small ? 16 : innerWidth <= 1060 ? 23 : 28, ri = u * 1.3;
+      const cx = c.left - s.left + (small ? c.width * .62 : c.width * .5), top = c.top - s.top, end = c.bottom - s.top;
+      let o = "", e = "";
+      for (let i = 0; i < 5; i++) {
+        const k = (i + .5) * u; let d;
+        if (small) { const Y = l.bottom - s.top + 34 + k, X = cx + 2.5 * u - k, r = ri + 5 * u - k;       /* in from the left, then down */
+          d = `M-30 ${Y}H${X - r}A${r} ${r} 0 0 1 ${X} ${Y + r}V${top + 20}`; if (i === 1 || i === 3) e += eye(i === 1 ? W * .2 : W * .36, Y, u); }
+        else { const Y = H - 44 - 5 * u + k, X = cx - 2.5 * u + k, r = ri + k;                            /* in from the left, then up */
+          d = `M-30 ${Y}H${X - r}A${r} ${r} 0 0 0 ${X} ${Y - r}V${end - 20}`; if (i === 0) e += eye(W * .13, Y, u); if (i === 2) e += eye(W * .37, Y, u); if (i === 3) e += eye(W * .24, Y, u); }
+        const p = u * 3.8;
+        o += `<path d="${d}" stroke="${COL[i]}" stroke-width="${u * .86}"/><path class="mark" d="${d}" stroke="${DK}" stroke-width="${u * .17}" stroke-linecap="round" stroke-dasharray="${u * 1.5} ${u * 2.3}" stroke-dashoffset="${i * u * 1.1}" style="--to:${i * u * 1.1 - p}px"/>`;
+      }
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = `<g fill="none">${o}</g>${e}`;
+    }
+    new ResizeObserver(draw).observe(hero); new ResizeObserver(draw).observe(card); addEventListener("resize", draw); document.fonts?.ready.then(draw);
+    document.getElementById("back-up-now").onclick = () => { card.scrollIntoView({ block: "center" }); document.getElementById("save").click(); };
+    document.getElementById("show-stock").onclick = () => { const d = document.getElementById("stock-file").closest("details"); d.open = true; d.scrollIntoView({ block: "center" }); d.querySelector("summary").focus({ preventScroll: true }); };
+  })();
+  </script>
+
+
+  <div class="fold">
+    <details id="fail"><summary data-t="failTitle"></summary><p data-t="failText"></p>
+      <p><a href="https://github.com/kurogedelic/FM-1-transporter" target="_blank" rel="noopener">FM-1-transporter</a></p><pre id="log"></pre></details>
+    <details><summary data-t="stockTitle"></summary>
+      <p data-t="back"></p>
+      <p><a href="https://www.m-vave.com/download" target="_blank" rel="noopener">M-VAVE Downloads</a></p>
+      <div><label for="stock-file" data-t="stockFile"></label><br><input id="stock-file" type="file" accept=".fwsc" style="margin-top:6px;max-width:100%"></div>
+      <p data-t="stockBackup"></p>
+      <label><input id="stock-recovery" type="checkbox"> <span data-t="stockRecovery"></span></label>
+      <div class="row"><button id="stock-go" disabled data-t="stockGo"></button></div></details>
+    <details><summary data-t="riskTitle"></summary><p data-t="risk"></p>
+      <p><a href="https://github.com/brian-cervino/retromodern/issues/new/choose" target="_blank" rel="noopener" data-t="report"></a></p></details>
+    <details class="small"><summary data-t="credTitle"></summary>
+      <p>RetroModern is free and open source (GPL-3.0), with no warranty. It is built on Hyperlands, which is built on Felucca by Leo Kuroshita (<a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments</a>). <a href="../../guide/#credits">The manual credits everyone whose work is in it</a>.</p>
+      <p>The package also holds three JieLi AC79 SDK files, uboot.boot, cfg_tool.bin and eq_cfg_hw.bin (JieLi Technology, Apache-2.0). Licenses: <a href="../../firmware/LICENSE">GPL-3.0</a>, <a href="../../firmware/LICENSES/Apache-2.0.txt">Apache-2.0</a>, <a href="../../firmware/LICENSES/">all of them</a>, and <a href="../../firmware/LICENSING.md">which part has which</a>.</p>
+      <p>M-VAVE and FM-1 are trademarks of their respective owners.</p>
+      <p><span data-t="license"></span> <a href="https://github.com/brian-cervino/retromodern" target="_blank" rel="noopener">github.com/brian-cervino/retromodern</a></p>
+</details>
+    <p style="display:none"><button class="link lang" id="lang"></button></p>
+  </div>
+</main>
+<script type="module">
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
+//
+// FM-1 .fwsc packages in the browser: the package identity and the image the
+// device reads during an update.
+
+const BLOCKS = 20, BLK = 0x30, KEEP = 0x2F;
+const STOCK_V15_SHA256 = "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a";
+const STOCK_APP_SIZE = 0x8DFBC;
+const STOCK_V15_SIZE = 699956;
+// the official firmware files a return to stock accepts (FM-1.fwsc from M-VAVE, unmodified): size, SHA-256 and the layout
+// each one has (#329: V16, 2026-10-21, writes 88 KiB more of the flash and moves the app)
+const STOCK = [
+  { version: "V15", size: STOCK_V15_SIZE, sha256: STOCK_V15_SHA256, product: "FM-1_015", flashSize: 602112,
+    appOff: 16672, appSize: STOCK_APP_SIZE },
+  { version: "V16", size: 718196, sha256: "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5",
+    product: "FM-1_016", flashSize: 692224, appOff: 16704, appSize: 597928 },
+];
+const STOCK_SIZES = STOCK.map((k) => k.size);
+
+const T = new Uint16Array(256);
+for (let i = 0; i < 256; i++) {
+  let c = i << 8;
+  for (let k = 0; k < 8; k++) c = c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1;
+  T[i] = c & 0xFFFF;
+}
+
+function crc16(d, crc = 0) {
+  for (let i = 0; i < d.length; i++) crc = ((crc << 8) & 0xFFFF) ^ T[((crc >> 8) ^ d[i]) & 0xFF];
+  return crc;
+}
+
+function enc(buf, off, size, key = 0xFFFF) {
+  for (let i = 0; i < size; i++) {
+    buf[off + i] ^= key & 0xFF;
+    key = ((key * 2) ^ (key & 0x8000 ? 0x1021 : 0)) & 0xFFFF;
+  }
+}
+
+function sfc(buf, off, size, base, key) {
+  for (let i = 0; i < size; i += 32) enc(buf, off + i, Math.min(size - i, 32), key ^ ((off + i - base) >> 2));
+}
+
+function chipkeyDecode(d) {
+  let sum = 0;
+  for (let i = 0; i < 16; i++) sum += d[i];
+  sum &= 0xFF;
+  sum = sum >= 0xE0 ? 0xAA : sum <= 0x10 ? 0x55 : sum;
+  let k = 0;
+  for (let i = 0; i < 16; i++) if ((d[16 + i] ^ d[15 - i]) < sum) k |= 1 << i;
+  return k;
+}
+
+const align32 = (v) => (v + 31) & ~31;
+const u16 = (b, o) => b[o] | (b[o + 1] << 8);
+const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+function w16(b, o, v) { b[o] = v & 0xFF; b[o + 1] = (v >> 8) & 0xFF; }
+function w32(b, o, v) { w16(b, o, v & 0xFFFF); w16(b, o + 2, (v >>> 16) & 0xFFFF); }
+
+class Entry {                                   // JLFS head, 32 bytes
+  constructor(raw, off) {
+    this.hdrOff = off;
+    this.hcrc = u16(raw, off);
+    this.dcrc = u16(raw, off + 2);
+    this.offset = u32(raw, off + 4);
+    this.size = u32(raw, off + 8);
+    this.flags = raw[off + 12];
+    this.resvd = raw[off + 13];
+    this.index = u16(raw, off + 14);
+    this.rawName = raw.slice(off + 16, off + 32);
+    const z = this.rawName.indexOf(0);
+    this.name = String.fromCharCode(...this.rawName.slice(0, z < 0 ? 16 : z));
+    if (crc16(raw.subarray(off + 2, off + 32)) !== this.hcrc) throw new Error(`JLFS header CRC mismatch @${off.toString(16)}`);
+  }
+  packInto(buf) {
+    const o = this.hdrOff;
+    w16(buf, o + 2, this.dcrc); w32(buf, o + 4, this.offset); w32(buf, o + 8, this.size);
+    buf[o + 12] = this.flags; buf[o + 13] = this.resvd; w16(buf, o + 14, this.index);
+    buf.set(this.rawName, o + 16);
+    this.hcrc = crc16(buf.subarray(o + 2, o + 32));
+    w16(buf, o, this.hcrc);
+  }
+}
+
+class Package {
+  constructor(bytes) {
+    this.raw = new Uint8Array(bytes);
+    this.parseUfw();
+    this.flash = this.raw.slice(this.flashFileOff, this.flashFileOff + this.flashSize);
+    this.parseFlash();
+  }
+
+  get product() { return productOf(this.raw); }
+
+  setProduct(name) {
+    if (name.length > BLOCKS) throw new Error("product name too long");
+    for (let i = 0; i < BLOCKS; i++) {
+      const m = i < name.length ? (name.charCodeAt(i) + i + 1) & 0xFF : 0x7D;
+      if (i < name.length && m === 0x7D) throw new Error("product name encodes to the unused marker");
+      this.raw[i * BLK + KEEP] = m;
+    }
+  }
+
+  headerBytes() {
+    const h = new Uint8Array(BLOCKS * KEEP);
+    for (let i = 0; i < BLOCKS; i++) h.set(this.raw.subarray(i * BLK, i * BLK + KEEP), i * KEEP);
+    return h;
+  }
+
+  hdrFileOff(i) { return Math.floor(i / KEEP) * BLK + (i % KEEP); }
+
+  parseUfw() {
+    const h = this.headerBytes();
+    enc(h, 0, 0x40);
+    const hcrc = u16(h, 0), lcrc = u16(h, 2), nent = u16(h, 8);
+    if (crc16(h.subarray(2, 0x40)) !== hcrc) throw new Error("not an FM-1 .fwsc (UFW header CRC mismatch)");
+    this.skew = BLOCKS * BLK - h.length;
+    this.ufw = h;
+    this.nent = nent;
+    const hsize = 0x40 + nent * 0x50;
+    if (crc16(h.subarray(0x40, hsize)) !== lcrc) throw new Error("UFW entry list CRC mismatch");
+    this.entries = [];
+    for (let off = 0x40; off < hsize; off += 0x50) {
+      const e = h.slice(off, off + 0x50);
+      enc(e, 0, 0x50);
+      const z = e.subarray(0x40, 0x50).indexOf(0);
+      this.entries.push({ off, type: u16(e, 0), dcrc: u16(e, 4), dataOff: u32(e, 8), size: u32(e, 12),
+        name: String.fromCharCode(...e.subarray(0x40, z < 0 ? 0x50 : 0x40 + z)), plain: e });
+    }
+    const fl = this.entries.find((e) => e.type === 0);
+    if (!fl) throw new Error("no flash.bin in the package");
+    this.flashEntry = fl;
+    this.flashFileOff = fl.dataOff + this.skew;
+    this.flashSize = fl.size;
+    if (crc16(this.raw.subarray(this.flashFileOff, this.flashFileOff + fl.size)) !== fl.dcrc) throw new Error("flash.bin CRC mismatch");
+  }
+
+  parseFlash() {
+    const dec = this.flash.slice();
+    const h = dec.slice(0, 32);
+    enc(h, 0, 32);
+    if (crc16(h.subarray(2, 32)) !== u16(h, 0)) throw new Error("flash header CRC mismatch");
+    this.chipKey = null; this.appBase = null;
+    for (let off = 32; ; off += 32) {
+      enc(dec, off, 32);
+      const e = new Entry(dec, off);
+      if (e.name === "isd_config.ini") {
+        const blob = dec.subarray(e.offset, e.offset + 34);
+        if (crc16(blob.subarray(0, 32)) === u16(blob, 32)) this.chipKey = chipkeyDecode(blob.subarray(0, 32));
+      }
+      if (e.flags === 0x81 && e.name === "app_dir_head" && this.appBase === null) this.appBase = e.offset;
+      if (e.index) break;
+    }
+    if (this.chipKey === null || this.appBase === null) throw new Error("chip key or app_dir_head not found");
+    const b = this.appBase, k = this.chipKey, end = align32(b + 32);
+    sfc(dec, b, end - b, b, k);
+    const head = new Entry(dec, b);
+    const blkEnd = b + head.size;
+    if (blkEnd > end) sfc(dec, end, blkEnd - end, b, k);
+    this.sfcEnd = Math.max(end, blkEnd);
+    this.cfgLen = 0;
+    const probe = this.flash.slice(b, align32(blkEnd) + 32);
+    sfc(probe, 0, probe.length, 0, k);
+    try {
+      const cfg = new Entry(probe, blkEnd - b);
+      if (cfg.name === "cfg" && blkEnd + cfg.size <= this.flash.length) this.cfgLen = cfg.size;
+    } catch (_) { /* no cfg block */ }
+    if (this.cfgLen) {
+      const region = this.flash.slice(b, blkEnd + this.cfgLen);
+      sfc(region, 0, region.length, 0, k);
+      dec.set(region, b);
+      this.sfcEnd = blkEnd + this.cfgLen;
+    }
+    this.head = head;
+    this.app = null;
+    for (let off = b + 32; ; off += 32) {
+      const e = new Entry(dec, off);
+      if (e.flags === 0x82 && e.name === "app.bin") this.app = e;
+      if (e.index) break;
+    }
+    if (!this.app) throw new Error("app.bin not found in app area");
+    this.appOff = b + this.app.offset;
+    this.dec = dec;
+  }
+
+  // the new app, padded to the stock size (Felucca never changes the layout)
+  setApp(app) {
+    if (app.length > this.app.size) throw new Error(`app is ${app.length} B, the slot is ${this.app.size} B`);
+    const nw = new Uint8Array(this.app.size).fill(0xFF);
+    nw.set(app);
+    const a = this.app, h = this.head, b = this.appBase;
+    this.dec.set(nw, this.appOff);
+    a.dcrc = crc16(nw);
+    a.packInto(this.dec);
+    h.dcrc = crc16(this.dec.subarray(h.hdrOff + 32, h.hdrOff + h.size));
+    h.packInto(this.dec);
+    this.sfcEnd = Math.max(align32(b + 32), b + h.size + this.cfgLen);
+    const region = this.dec.slice(b, this.sfcEnd);
+    sfc(region, 0, region.length, 0, this.chipKey);
+    this.flash.set(region, b);
+  }
+
+  serialize() {
+    const out = this.raw.slice();
+    out.set(this.flash, this.flashFileOff);
+    const fl = this.flashEntry, e = fl.plain.slice();
+    w16(e, 4, crc16(this.flash));
+    enc(e, 0, 0x50);
+    const h = this.ufw.slice();
+    h.set(e, fl.off);
+    const hsize = 0x40 + this.nent * 0x50;
+    w16(h, 2, crc16(h.subarray(0x40, hsize)));
+    w16(h, 0, crc16(h.subarray(2, 0x40)));
+    enc(h, 0, 0x40);
+    for (let i = 0; i < hsize; i++) out[this.hdrFileOff(i)] = h[i];
+    return out;
+  }
+}
+
+// the package identity ("FM-1_904"): one marker byte after each of the first 20 blocks
+function productOf(fwsc) {
+  if (fwsc.length < BLOCKS * BLK) throw new Error("not an FM-1 package (too short)");
+  let s = "";
+  for (let i = 0; i < BLOCKS; i++) {
+    const m = fwsc[i * BLK + KEEP];
+    if (m !== 0x7D) s += String.fromCharCode((m - i - 1) & 0xFF);
+  }
+  return s;
+}
+
+// the image the device addresses during an update: the .fwsc without the 20 marker bytes
+function logicalImage(fwsc) {
+  const out = new Uint8Array(fwsc.length - BLOCKS);
+  for (let i = 0; i < BLOCKS; i++) out.set(fwsc.subarray(i * BLK, i * BLK + KEEP), i * KEEP);
+  out.set(fwsc.subarray(BLOCKS * BLK), BLOCKS * KEEP);
+  return out;
+}
+
+async function sha256hex(bytes) {
+  const d = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+// Only the user's unmodified official V15 or V16 is accepted for a return to stock.
+// The digest pins every file, loader and flash layout; filenames are not evidence.
+async function validateStockPackage(bytes) {
+  const sha = STOCK_SIZES.includes(bytes.length) ? await sha256hex(bytes) : "";
+  const k = STOCK.find((x) => x.size === bytes.length && x.sha256 === sha);
+  if (!k) throw new Error("Select the unmodified official FM-1 V15 or V16 file (FM-1.fwsc).");
+  const pkg = new Package(bytes);
+  if (pkg.product !== k.product || pkg.flashFileOff !== 1044 || pkg.flashSize !== k.flashSize ||
+      pkg.appBase !== 16384 || pkg.appOff !== k.appOff || pkg.app.size !== k.appSize ||
+      !pkg.entries.some((e) => e.type === 100 && e.name === "ota.bin" && e.size === 19969))
+    throw new Error("The official firmware has an unsupported FM-1 layout.");
+  return { product: pkg.product, version: k.version, image: logicalImage(bytes), sha256: k.sha256 };
+}
+
+// official V15 + Felucca app -> installable package (Uint8Array)
+async function buildFeluccaPackage(stockBytes, appBytes, product) {
+  const sha = await sha256hex(stockBytes);
+  if (sha !== STOCK_V15_SHA256) throw new Error("this is not the official FM-1 V15 firmware file (FM-1.fwsc)");
+  const pkg = new Package(stockBytes);
+  pkg.setApp(appBytes);
+  pkg.setProduct(product);
+  return pkg.serialize();
+}
+
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
+//
+// The FM-1 USB-MIDI update protocol over WebMIDI (after tools/fm1_install.py).
+// Step 1: the running firmware (official
+// or Felucca) reads parts of the package and stages the update loader. Step 2:
+// the loader reads the whole image and writes it. Both steps are "the device
+// asks, we answer": cmd 0x30 read requests on the logical image.
+
+const HS_QUERY = [0xF0, 0x00, 0x32, 0x45, 0x00, 0x00, 0x00, 0x40, 0x7F, 0xF7];
+const UPGRADE = [0xF0, 0x22, 0x24, 0x35, 0x7F, 0xF7];
+const MAXDATA = 512;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const IS_OTA = (id) => /^ota-/i.test(id.model);
+
+// errors carry a code the pages translate: notfound, model, stopped, noloader, lost, noreturn,
+// mismatch (detail: the identity the device reports), badreq
+function fail(code, msg, detail = "") { const e = new Error(msg); e.code = code; e.detail = detail; return e; }
+
+function pack7(data) {
+  const out = []; let acc = 0, nb = 0;
+  for (const b of data) {
+    acc |= b << nb; nb += 8;
+    while (nb >= 7) { out.push(acc & 0x7F); acc >>>= 7; nb -= 7; }
+  }
+  if (nb) out.push(acc & 0x7F);
+  return out;
+}
+
+function unpack7(s) {
+  const out = []; let acc = 0, nb = 0;
+  for (const b of s) {
+    acc |= (b & 0x7F) << nb; nb += 7;
+    while (nb >= 8) { out.push(acc & 0xFF); acc >>>= 8; nb -= 8; }
+  }
+  return out;
+}
+
+function response(addr, data, fl = 0) {
+  const len = data.length;
+  const body = [0x00, 0x59, 0x30, (len + 8) & 0xFF, ((len + 8) >> 8) & 0xFF, 0, fl,
+    addr & 0xFF, (addr >>> 8) & 0xFF, (addr >>> 16) & 0xFF, (addr >>> 24) & 0xFF,
+    len & 0xFF, (len >> 8) & 0xFF, 0, ...data];
+  let s = 0;
+  for (let i = 6; i < body.length; i++) s += body[i];
+  body.push(~s & 0xFF);
+  return [0xF0, ...pack7(body), 0xF7];
+}
+
+function parseRequest(pkt) {
+  if (pkt[0] !== 0xF0 || pkt[pkt.length - 1] !== 0xF7) return null;
+  const u = unpack7(pkt.slice(1, -1));
+  if (u.length !== 15 || u[0] !== 0 || u[1] !== 0x59 || u[2] !== 0x30) return null;
+  let s = 0;
+  for (let i = 6; i < 14; i++) s += u[i];
+  if ((~s & 0xFF) !== u[14]) return null;
+  return { fl: u[6], addr: (u[7] | (u[8] << 8) | (u[9] << 16) | (u[10] << 24)) >>> 0, len: u[11] | (u[12] << 8) | (u[13] << 16) };
+}
+
+function parseIdentity(pkt) {
+  const d = unpack7(pkt.slice(1, -1));
+  if (d.length !== 34 || d[0] !== 0 || d[1] !== 0x59 || d[2] !== 0x11) return null;
+  const txt = String.fromCharCode(...d.slice(6, 33)).replace(/\0+$/, "");
+  const m = /^([^_]+)_(\d+)$/.exec(txt);
+  return m ? { text: txt, model: m[1], version: parseInt(m[2], 10) } : null;
+}
+
+// one MIDI in/out pair with a SysEx queue
+class Link {
+  constructor(input, output) {
+    this.input = input; this.output = output; this.q = []; this.waiter = null;
+    input.onmidimessage = (ev) => {
+      if (ev.data[0] !== 0xF0) return;
+      this.q.push(Array.from(ev.data));
+      if (this.waiter) { const w = this.waiter; this.waiter = null; w(); }
+    };
+  }
+  get lost() { return this.input.state === "disconnected" || this.output.state === "disconnected"; }
+  // false when the port is gone (unplugged): WebMIDI throws on a disconnected output
+  send(bytes) {
+    try { this.output.send(bytes); return true; } catch (_) { return false; }
+  }
+  drain() { this.q.length = 0; }
+  async read(ms) {
+    if (!this.q.length) {
+      let tm;
+      await Promise.race([new Promise((r) => { this.waiter = r; }), new Promise((r) => { tm = setTimeout(r, ms); })]);
+      clearTimeout(tm);
+      this.waiter = null;
+    }
+    return this.q.shift() || null;
+  }
+  close() { this.input.onmidimessage = null; }
+}
+
+async function handshake(link, tries = 3) {
+  link.drain();
+  for (let t = 0; t < tries; t++) {
+    if (!link.send(HS_QUERY)) return null;
+    const end = Date.now() + 1000;
+    while (Date.now() < end) {
+      const p = await link.read(end - Date.now());
+      if (!p) break;
+      const id = parseIdentity(p);
+      if (id) return id;
+    }
+  }
+  return null;
+}
+
+class Updater {
+  constructor(access, log) {
+    this.access = access;
+    this.log = log || (() => {});
+  }
+
+  // every in/out pair with the same port name that answers the handshake
+  async find(filter) {
+    const outs = [...this.access.outputs.values()];
+    for (const input of this.access.inputs.values()) {
+      if (input.state === "disconnected") continue;
+      if (!/fm-1|felucca|hyperlands|ota|composite|sinco|usb-midi/i.test(input.name || "")) continue;   // never probe other gear
+      const output = outs.find((o) => o.name === input.name && o.state !== "disconnected");
+      if (!output) continue;
+      try { await input.open(); await output.open(); } catch (_) { continue; }
+      const link = new Link(input, output);
+      const id = await handshake(link, 2);
+      if (id && (!filter || filter(id))) return { link, id, name: input.name };
+      link.close();
+    }
+    return null;
+  }
+
+  async waitFor(filter, ms) {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      const dev = await this.find(filter);
+      if (dev) return dev;
+      await sleep(1000);
+    }
+    return null;
+  }
+
+  // serve read requests until the device asks for one of the finish addresses; stops early
+  // when the port disappears (lost: true) instead of waiting out idleMs
+  async serve(link, image, finishAddr, idleMs, onProgress) {
+    let served = 0, last = Date.now();
+    for (;;) {
+      const pkt = await link.read(1000);
+      if (!pkt) {
+        if (link.lost) return { served, finished: false, lost: true };
+        if (Date.now() - last > idleMs) return { served, finished: false };
+        continue;
+      }
+      const r = parseRequest(pkt);
+      if (!r) continue;
+      last = Date.now();
+      if (r.addr === 0xE0000000 || r.addr === 0xF0000000) {
+        link.send(response(r.addr, [...new TextEncoder().encode("success"), 0]));
+        if (r.addr === finishAddr) return { served, finished: true };
+        continue;
+      }
+      if (r.len > MAXDATA || r.addr + r.len > image.length) throw fail("badreq", `bad request ${r.addr.toString(16)}+${r.len}`);
+      await sleep(10);
+      if (!link.send(response(r.addr, Array.from(image.subarray(r.addr, r.addr + r.len)), r.fl))) {
+        return { served, finished: false, lost: true };
+      }
+      served++;
+      if (onProgress) onProgress(served, r.addr);
+    }
+  }
+
+  // full install: running firmware -> loader -> new firmware
+  async install(image, product, onStep) {
+    const step = onStep || (() => {});
+    const dev = await this.find((id) => !IS_OTA(id));
+    if (!dev) throw fail("notfound", "FM-1 not found (USB cable, and no other app using it?)");
+    const [model] = product.split("_");
+    if (dev.id.model !== model) { dev.link.close(); throw fail("model", `the device is ${dev.id.text}, the package is for ${product}`); }
+    step("start", dev.id.text);
+    dev.link.send(UPGRADE);
+    await sleep(2000);
+    const s1 = await this.serve(dev.link, image, 0xE0000000, 8000, (n) => step("verify", n));
+    dev.link.close();
+    if (!s1.finished) throw fail(s1.lost ? "lost" : "stopped", `the device ${s1.lost ? "was disconnected" : "stopped"} after ${s1.served} requests: nothing was written`);
+    step("loader");
+    await sleep(3000);
+    const ota = await this.waitFor((id) => id.model === "ota-" + model, 30000);
+    if (!ota) throw fail("noloader", "the update loader did not appear. Replug the USB cable and press Install again: the device stays in update mode until it is finished.");
+    const s2 = await this.write(ota, image, step);
+    if (!s2.finished) throw fail(s2.lost ? "lost" : "stopped", `the loader ${s2.lost ? "was disconnected" : "stopped"} after ${s2.served} requests. Replug and press Install again to resume.`);
+    step("reboot");
+    await sleep(3000);
+    const back = await this.waitFor((id) => !IS_OTA(id), 40000);
+    if (!back) throw fail("noreturn", "the device did not come back: power-cycle it");
+    back.link.close();
+    if (back.id.text !== product) throw fail("mismatch", `installed, but the device reports ${back.id.text}`, back.id.text);
+    step("done", back.id.text);
+    return back.id.text;
+  }
+
+  // step 2 with the loader found by find()/waitFor()
+  async write(ota, image, step) {
+    ota.link.send(UPGRADE);
+    await sleep(2000);
+    const s2 = await this.serve(ota.link, image, 0xF0000000, 180000, (n) => step("write", n));
+    ota.link.close();
+    return s2;
+  }
+
+  // resume: the device is already in update mode (loader) -> true when the write finished
+  async resume(image, onStep, product = null) {
+    const model = product && product.split("_")[0];
+    const ota = await this.find((id) => model ? id.model === "ota-" + model : IS_OTA(id));
+    if (!ota) return false;
+    const step = onStep || (() => {});
+    const result = await this.write(ota, image, step);
+    if (!result.finished) return false;
+    if (product) {
+      step("reboot");
+      await sleep(3000);
+      const back = await this.waitFor((id) => id.model === model, 40000);
+      if (!back) throw fail("noreturn", "The FM-1 did not return after resuming the write.");
+      back.link.close();
+      if (back.id.text !== product) throw fail("mismatch", "The FM-1 reports a different firmware after resuming.", back.id.text);
+      step("done", back.id.text);
+    }
+    return true;
+  }
+}
+
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
+// Local, complete musical archives. Requests name whitelisted objects, never flash addresses.
+// 8: the FM6 patch bank of 1.0..1.0.2 (listed empty since 1.0.3: a restore of an older archive's bank moves its patches
+// into the user presets restored before it); 9: the user presets' FM6 patches (1.0.3)
+const BACKUP_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 32, 33, 34];
+const BACKUP_IDS_V2 = BACKUP_IDS.filter((id) => id !== 9);              // 1.0..1.0.2, and their archives
+const BACKUP_IDS_V1 = BACKUP_IDS_V2.filter((id) => id !== 8);           // firmware before FM6, and its archives
+// Hyperlands (Dec 16): its 32 songs follow, ids 40..71 (slots U01..U32: each song's record as the FM-1 stores it)
+const SONG_ID0 = 40, SONG_SLOTS = 32;
+const BACKUP_IDS_HL = [...BACKUP_IDS, ...Array.from({ length: SONG_SLOTS }, (_, i) => SONG_ID0 + i)];
+const isSample = (id) => id >= 32 && id < SONG_ID0;
+const idsOf = (n) => [BACKUP_IDS_HL, BACKUP_IDS, BACKUP_IDS_V2, BACKUP_IDS_V1].find((ids) => ids.length === n) || null;
+const BACKUP_CMD = { LIST: 65, GET: 66, PUT: 67 };
+const BACKUP_CHUNK = 256;
+const bkU32 = (n) => Array.from({ length: 5 }, (_, i) => (n >>> (i * 7)) & (i === 4 ? 15 : 127));
+const bkR32 = (a, off = 0) => {
+  if (a.length < off + 5 || a[off + 4] > 15) throw new Error("Invalid archive number");
+  return (a[off] | a[off + 1] << 7 | a[off + 2] << 14 | a[off + 3] << 21 | a[off + 4] << 28) >>> 0;
+};
+function bkPack(bytes) {
+  const a = [];
+  for (let off = 0; off < bytes.length; off += 7) {
+    const chunk = bytes.subarray(off, off + 7);
+    a.push(chunk.reduce((m, b, i) => m | (b >>> 7) << i, 0), ...chunk.map((b) => b & 127));
+  }
+  return a;
+}
+function bkUnpack(a, size) {
+  const out = new Uint8Array(size); let i = 0, j = 0;
+  while (j < size) {
+    const n = Math.min(7, size - j), mask = a[i++];
+    if (mask == null || mask >>> n) throw new Error("Invalid archive bytes");
+    for (let k = 0; k < n; k++) {
+      if (a[i] == null || a[i] > 127) throw new Error("Short archive chunk");
+      out[j++] = a[i++] | (mask >>> k & 1) << 7;
+    }
+  }
+  if (i !== a.length) throw new Error("Trailing archive bytes");
+  return out;
+}
+function bkCrc(bytes) {
+  let c = 0xffffffff;
+  for (const b of bytes) {
+    c ^= b;
+    for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xedb88320 : 0);
+  }
+  return (~c) >>> 0;
+}
+function bkCheck(rc) {
+  if (rc) throw new Error(({ 1: "Invalid archive object", 2: "Archive data failed validation", 3: "Stop playback first", 4: "Flash write failed", 5: "Start a fresh backup" })[rc] || `Archive error ${rc}`);
+}
+function bkManifest(a) {
+  if (a[0] !== 1) throw new Error("Unsupported archive protocol");
+  bkCheck(a[1]);
+  const ids = idsOf(a[2]);
+  if (!ids || a.length !== 3 + a[2] * 11) throw new Error("Incomplete archive manifest");
+  return ids.map((id, i) => {
+    const p = 3 + i * 11;
+    if (a[p] !== id) throw new Error("Unexpected archive object");
+    const size = bkR32(a, p + 1), crc = bkR32(a, p + 6);
+    if (size > (id >= 32 ? 81920 : 3840) || (!size && crc)) throw new Error("Archive object too large");
+    return { id, size, crc };
+  });
+}
+const bkBase64 = (bytes) => { let s = ""; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); };
+function readBackup(file) {
+  if (typeof file === "string") file = JSON.parse(file);
+  const ids = file && Array.isArray(file.objects) ? idsOf(file.objects.length) : null;
+  if (!file || file.format !== "felucca-backup" || file.version !== 1 || !ids)
+    throw new Error("Not a complete Felucca backup");
+  const objects = file.objects.map((o, i) => {
+    if (!o || o.id !== ids[i] || !Number.isInteger(o.size) || o.size < 0 || o.size > (o.id >= 32 ? 81920 : 3840) ||
+        !Number.isInteger(o.crc) || o.crc < 0 || o.crc > 0xffffffff || typeof o.data !== "string" ||
+        o.data.length !== 4 * Math.ceil(o.size / 3) || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(o.data))
+      throw new Error("Invalid backup object");
+    const bytes = Uint8Array.from(atob(o.data), (c) => c.charCodeAt(0));
+    if (bytes.length !== o.size || bkCrc(bytes) !== o.crc) throw new Error("Backup checksum mismatch");
+    if (isSample(o.id) && o.size) {
+      if (o.size < 512) throw new Error("Short sample backup");
+      const view = new DataView(bytes.buffer), length = view.getUint32(16, true), count = bytes[6];
+      if (view.getUint32(0, true) !== 0x504d5346 || view.getUint16(4, true) !== 1 || !count || count > 16 ||
+          length !== o.size - 512 || bkCrc(bytes.subarray(512)) !== view.getUint32(20, true)) throw new Error("Invalid sample backup");
+      for (let z = 0; z < count; z++) {
+        const off = 32 + z * 28, start = view.getUint32(off,true), n = view.getUint32(off+4,true),
+          ls = view.getUint32(off+8,true), le = view.getUint32(off+12,true), rate = view.getUint32(off+16,true);
+        if (!n || start > length || Math.ceil(n/2) > length - start || n > 163840 || ls > le || le >= n ||
+            !rate || rate > 262144 || bytes[off+24] > 88 || bytes[off+25] > bytes[off+26]) throw new Error("Invalid sample zone");
+      }
+    }
+    return { ...o, bytes };
+  });
+  // (Hyperlands: a song longer than Felucca's 4 bars has no runtime object: the songs, ids 40..71, carry the music)
+  if ((!objects[0].size && ids !== BACKUP_IDS_HL) || !objects[1].size) throw new Error("Backup is missing the current music or settings");
+  return { ...file, objects };
+}
+async function captureBackup(request, firmware, onProgress = () => {}) {
+  const manifest = bkManifest(await request([BACKUP_CMD.LIST, []], { timeout: 3000, retries: 0 }));
+  const objects = [], total = manifest.reduce((n, o) => n + o.size, 0); let done = 0;
+  for (const o of manifest) {
+    const bytes = new Uint8Array(o.size);
+    for (let off = 0; off < o.size; off += BACKUP_CHUNK) {
+      const size = Math.min(BACKUP_CHUNK, o.size - off);
+      const a = await request([BACKUP_CMD.GET, [o.id, ...bkU32(off), size & 127, size >>> 7]], { timeout: 1000, retries: 1 });
+      bkCheck(a[1]);
+      if (a[0] !== o.id || bkR32(a, 2) !== off || (a[7] | a[8] << 7) !== size) throw new Error("Unexpected backup reply");
+      bytes.set(bkUnpack(a.slice(9), size), off);
+      done += size; onProgress(done, total);
+    }
+    if (bkCrc(bytes) !== o.crc) throw new Error("The device changed during backup. Try again while stopped.");
+    objects.push({ ...o, data: bkBase64(bytes) });
+  }
+  const file = { format: "felucca-backup", version: 1, firmware, created: new Date().toISOString(), objects };
+  readBackup(file); return file;
+}
+async function restoreBackup(request, file, onProgress = () => {}) {
+  const archive = readBackup(file); // Validate every byte before the first destructive request.
+  const total = archive.objects.reduce((n, o) => n + o.size, 0); let done = 0;
+  const ask = async (r, o = {}) => request(r, { timeout: 4000, retries: 0, ...o });
+  const put = async (args) => { const a = await ask([BACKUP_CMD.PUT, args]); bkCheck(a[2]); return a; };
+  // Restore live music last. Other objects commit individually; a disconnect can leave a partial restore.
+  for (const o of [...archive.objects.slice(2), archive.objects[1], archive.objects[0]]) {
+    if (o.id === 0 && !o.size) continue;   // (Hyperlands: no runtime object in the archive)
+    if (isSample(o.id)) {
+      const slot = o.id - 32;
+      const check = (a) => { if (a[0] !== slot) throw new Error("Unexpected sample reply"); bkCheck(a.at(-1)); };
+      if (!o.size) check(await ask([14, [slot]]));
+      else {
+        if (o.size < 512) throw new Error("Short sample backup");
+        check(await ask([11, [slot]]));
+        for (let off = 512; off < o.size; off += BACKUP_CHUNK) {
+          const chunk = o.bytes.subarray(off, off + BACKUP_CHUNK);
+          check(await ask([12, [slot, off & 127, off >>> 7 & 127, off >>> 14 & 127, ...bkPack(chunk)]]));
+          done += chunk.length; onProgress(done, total);
+        }
+        check(await ask([13, [slot, ...bkPack(o.bytes.subarray(0, 480))]]));
+        done += 512; onProgress(done, total);
+      }
+    } else {
+      if (o.id === 9) {                    // firmware before 1.0.3 does not take id 9 (rc 1 at begin, nothing written): skip it
+        const a = await ask([BACKUP_CMD.PUT, [0, o.id, ...bkU32(o.size), ...bkU32(o.crc)]]);
+        if (a[2] === 1) { done += o.size; onProgress(done, total); continue; }
+        bkCheck(a[2]);
+      } else await put([0, o.id, ...bkU32(o.size), ...bkU32(o.crc)]);
+      try {
+        for (let off = 0; off < o.size; off += BACKUP_CHUNK) {
+          const chunk = o.bytes.subarray(off, off + BACKUP_CHUNK);
+          await put([1, o.id, ...bkU32(off), ...bkPack(chunk)]);
+          done += chunk.length; onProgress(done, total);
+        }
+        await put([2, o.id]);
+      } catch (e) { await put([3, o.id]).catch(() => {}); throw e; }
+    }
+  }
+  return archive;
+}
+
+// whose music a page works with: its firmware's mark, in every song and sound it stores (core.h OWN_MAGIC).
+// A song holds the numbers of its own firmware's sounds, so another's is refused by name, never opened with wrong sounds.
+const OWN = { mark: /^[A-Z0-9]{3}$/.test("RTM") ? "RTM" : "OWS", name: "RetroModern" };
+const HL_MARK = "OWS";
+const markOfSong = (b) => { const m = String.fromCharCode(...b.subarray(0, 4)); return /^[A-Z0-9]{3}1$/.test(m) ? m.slice(0, 3) : ""; };
+const notOurs = (name) => new Error(`This file is from ${name || "another firmware"}. RetroModern would play it with the wrong sounds. Install ${name || "that firmware"} again to use it.`);
+
+// Hyperlands (Dec 16): the songs alone, U01..U32, to a file and back (the installer page's "Your songs").
+// File: { format: "hyperlands-songs", version: 1, firmware, created, songs: [{ slot (1..32), size, crc, data }] }
+// (only the slots with a song). Restoring writes each song into its slot; slots not in the file are left as they are.
+const SONG_MAX = 28672;
+async function getObject(request, o, onPiece) {
+  const bytes = new Uint8Array(o.size);
+  for (let off = 0; off < o.size; off += BACKUP_CHUNK) {
+    const size = Math.min(BACKUP_CHUNK, o.size - off);
+    const a = await request([BACKUP_CMD.GET, [o.id, ...bkU32(off), size & 127, size >>> 7]], { timeout: 1000, retries: 1 });
+    bkCheck(a[1]);
+    if (a[0] !== o.id || bkR32(a, 2) !== off || (a[7] | a[8] << 7) !== size) throw new Error("Unexpected backup reply");
+    bytes.set(bkUnpack(a.slice(9), size), off);
+    onPiece(size);
+  }
+  if (bkCrc(bytes) !== o.crc) throw new Error("The device changed during backup. Try again while stopped.");
+  return bytes;
+}
+function readSongs(file, mark = OWN.mark) {
+  if (typeof file === "string") file = JSON.parse(file);
+  // (Dec 18: the editor is not in Hyperlands 1.0: a complete backup, as the page saves before returning to the official
+  // firmware, gives back its songs here; the songs alone, U01..U32)
+  if (file && file.format === "felucca-backup") {
+    const full = readBackup(file), songs = full.objects.filter((o) => o.id >= SONG_ID0 && o.id < SONG_ID0 + SONG_SLOTS && o.size);
+    if (full.objects.length !== BACKUP_IDS_HL.length) throw new Error("This backup holds no RetroModern songs");
+    file = { format: "hyperlands-songs", version: 1, firmware: file.firmware, created: file.created,
+      songs: songs.map((o) => ({ slot: o.id - SONG_ID0 + 1, size: o.size, crc: o.crc, data: o.data })) };
+  }
+  if (!file || file.format !== "hyperlands-songs" || file.version !== 1 || !Array.isArray(file.songs))
+    throw new Error("Not a RetroModern songs file");
+  const seen = new Set();
+  const songs = file.songs.map((o) => {
+    if (!o || !Number.isInteger(o.slot) || o.slot < 1 || o.slot > SONG_SLOTS || seen.has(o.slot) ||
+        !Number.isInteger(o.size) || o.size < 24 || o.size > SONG_MAX || !Number.isInteger(o.crc) || o.crc < 0 ||
+        o.crc > 0xffffffff || typeof o.data !== "string") throw new Error("Invalid song in the file");
+    seen.add(o.slot);
+    const bytes = Uint8Array.from(atob(o.data), (c) => c.charCodeAt(0));
+    if (bytes.length !== o.size || bkCrc(bytes) !== o.crc) throw new Error(`Song U${String(o.slot).padStart(2, "0")}: checksum mismatch`);
+    const whose = markOfSong(bytes);
+    if (!whose) throw new Error("Not a RetroModern song");
+    if (whose !== mark) throw notOurs(file.from?.name || (whose === HL_MARK ? "Hyperlands" : ""));
+    return { ...o, bytes };
+  });
+  return { ...file, songs };
+}
+async function captureSongs(request, firmware, onProgress = () => {}, mark = OWN.mark) {
+  const manifest = bkManifest(await request([BACKUP_CMD.LIST, []], { timeout: 5000, retries: 0 }))
+    .filter((o) => o.id >= SONG_ID0 && o.id < SONG_ID0 + SONG_SLOTS);
+  if (manifest.length !== SONG_SLOTS) throw new Error("This firmware cannot back up songs. Install the current Hyperlands build first.");
+  const total = manifest.reduce((n, o) => n + o.size, 0); let done = 0;
+  const songs = [];
+  for (const o of manifest.filter((o) => o.size)) {
+    const bytes = await getObject(request, o, (n) => { done += n; onProgress(done, total); });
+    songs.push({ slot: o.id - SONG_ID0 + 1, size: o.size, crc: o.crc, data: bkBase64(bytes) });
+  }
+  const file = { format: "hyperlands-songs", version: 1, firmware, created: new Date().toISOString(), songs };
+  readSongs(file, mark); return file;
+}
+async function restoreSongs(request, file, onProgress = () => {}) {
+  const archive = readSongs(file);   // every byte checked before the first write
+  const total = archive.songs.reduce((n, o) => n + o.size, 0); let done = 0;
+  const put = async (args) => { const a = await request([BACKUP_CMD.PUT, args], { timeout: 6000, retries: 0 }); bkCheck(a[2]); return a; };
+  for (const o of archive.songs) {
+    const id = SONG_ID0 + o.slot - 1;
+    await put([0, id, ...bkU32(o.size), ...bkU32(o.crc)]);
+    try {
+      for (let off = 0; off < o.size; off += BACKUP_CHUNK) {
+        const chunk = o.bytes.subarray(off, off + BACKUP_CHUNK);
+        await put([1, id, ...bkU32(off), ...bkPack(chunk)]);
+        done += chunk.length; onProgress(done, total);
+      }
+      await put([2, id]);
+    } catch (e) { await put([3, id]).catch(() => {}); throw e; }
+  }
+  return archive;
+}
+
+// Installer connection: no editor page or watcher owns this input simultaneously.
+class BackupConnection {
+  constructor(input, output) {
+    this.input = input; this.output = output; this.pending = null;
+    input.onmidimessage = (e) => {
+      const d = e.data;
+      if (d.length < 6 || d[0] !== 240 || d[1] !== 125 || d[2] !== 70 || d[3] !== 76 || d.at(-1) !== 247) return;
+      if (this.pending?.cmd === d[4]) { const p = this.pending; this.pending = null; clearTimeout(p.timer); p.resolve(Array.from(d.slice(5, -1))); }
+    };
+  }
+  async request([cmd, args], opt = {}) {
+    if (this.pending || this.closed || this.input.state === "disconnected" || this.output.state === "disconnected") throw new Error("Backup connection closed or busy");
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { this.pending = null; reject(new Error("Backup timed out. Keep the FM-1 connected and stopped.")); }, opt.timeout || 1200);
+      this.pending = { cmd, timer, resolve, reject };
+      try { this.output.send([240, 125, 70, 76, cmd, ...args, 247]); }
+      catch (e) { clearTimeout(timer); this.pending = null; reject(e); }
+    });
+  }
+  close() {
+    this.closed = true; this.input.onmidimessage = null;
+    if (this.pending) { const p = this.pending; this.pending = null; clearTimeout(p.timer); p.reject(new Error("Backup connection closed")); }
+  }
+}
+
+// SPDX-License-Identifier: GPL-3.0-only
+// Hyperlands (Dec 22): the pages' link to an FM-1 (web/EDITOR_PROTOCOL.md): find it, ask it one thing at a time, hear
+// what it says by itself; its 128 sounds (list, read, write, files); songs and sounds in one backup file and back.
+// Used by the install page and the editor (web/make_site.py puts it into both), checked by web/test_editor.mjs.
+
+const ED = { INFO: 1, GET: 2, SET: 3, DUMP: 4, PRESET: 8, UP_LIST: 16, UP_GET: 17, UP_PUT: 18, UP_STORE: 19, UP_LOAD: 20,
+  UP_ERASE: 21, WATCH: 22, CHANGED: 23, RELOAD: 24, PING: 25, TRACK: 27, FM6_GET: 68, FM6_PUT: 69 };
+const PUSHES = [23, 24, 26, 32];
+// what stores music: a sound put, saved or erased, an FM6 sound's patch, a song or sound restored or deleted
+const WRITES = ([cmd, a]) => [ED.UP_PUT, ED.UP_STORE, ED.UP_ERASE].includes(cmd) || (cmd === ED.FM6_PUT && a[0] === 3) || (cmd === BACKUP_CMD.PUT && (a[0] === 0 || a[0] === 4));
+const FM1_PORT = /fm-1|felucca|hyperlands|composite|sinco|usb-midi/i;          // never probe other gear
+const v14 = (v) => { const u = Math.max(-8192, Math.min(8191, v)) + 8192; return [u & 127, u >> 7]; };
+const r14 = (a, i) => (a[i] | a[i + 1] << 7) - 8192;
+const str0 = (a, i) => { const e = a.indexOf(0, i); if (e < 0) throw new Error("Unexpected reply"); return [String.fromCharCode(...a.slice(i, e)), e + 1]; };
+
+// one MIDI in/out pair: requests one after another, each with its reply; pushes to onPush(cmd, args)
+class Fm1Link {
+  constructor(input, output) {
+    this.input = input; this.output = output; this.pending = null; this.tail = Promise.resolve(); this.onPush = null; this.closed = false;
+    input.onmidimessage = (e) => {
+      const d = e.data;
+      if (d.length < 6 || d[0] !== 240 || d[1] !== 125 || d[2] !== 70 || d[3] !== 76 || d[d.length - 1] !== 247) return;
+      const args = Array.from(d.slice(5, -1));
+      if (PUSHES.includes(d[4])) { this.onPush?.(d[4], args); return; }
+      if (this.pending?.cmd === d[4]) { const p = this.pending; this.pending = null; clearTimeout(p.timer); p.resolve(args); }
+    };
+  }
+  get lost() { return this.closed || this.input.state === "disconnected" || this.output.state === "disconnected"; }
+  once(cmd, args, ms) {
+    if (this.lost) return Promise.reject(new Error("The FM-1 was unplugged."));
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { this.pending = null; reject(new Error("The FM-1 did not answer. Check the USB cable and try again.")); }, ms);
+      this.pending = { cmd, timer, resolve, reject };
+      try { this.output.send([240, 125, 70, 76, cmd, ...args, 247]); }
+      catch (e) { clearTimeout(timer); this.pending = null; reject(e); }
+    });
+  }
+  // onOther: asked once, before the first write to an FM-1 with another firmware's music on it (its answer: clear
+  // it and go on, or write nothing); the firmware itself refuses such a write until then (owner.c)
+  async settle(r) {
+    if (!this.onOther || this.settled || !WRITES(r)) return;
+    const { own } = parseInfo(await this.once(ED.INFO, [], 1500));
+    if (own.other) {
+      if (!await this.onOther()) throw new Error("Nothing was saved. The other firmware's music is still on your FM-1.");
+      const a = await this.once(BACKUP_CMD.PUT, [5, 0], 15000);
+      if (a[2]) throw new Error("The FM-1 could not make room. Stop playback and try again.");
+    }
+    this.settled = true;
+  }
+  request([cmd, args = []], opt = {}) {
+    const run = async () => {
+      await this.settle([cmd, args]);
+      for (let n = opt.retries || 0; ; n--) {
+        try { return await this.once(cmd, args, opt.timeout || 1200); } catch (e) { if (n <= 0 || this.lost) throw e; }
+      }
+    };
+    const r = this.tail.then(run, run);
+    this.tail = r.catch(() => {});
+    return r;
+  }
+  close() {
+    this.closed = true; this.input.onmidimessage = null;
+    if (this.pending) { const p = this.pending; this.pending = null; clearTimeout(p.timer); p.reject(new Error("The connection was closed.")); }
+  }
+}
+
+function parseInfo(a) {
+  let [text, i] = str0(a, 0);
+  const engines = a[i], count = a[i + 1]; i += 5;
+  const names = [];
+  for (let k = 0; k < engines; k++) { let s; [s, i] = str0(a, i); names.push(s); }
+  const ext = a.slice(i + 1);
+  const backup = /^FELUCCA /i.test(text) && ext[0] === 16 && ext[1] === 0x55 && ext[2] === 1 && ext[4] === 0x4d && ext[5] === 1 &&
+    ext[8] === 0x42 && ext[9] === 1 && !!(ext[10] & 1);
+  // whose music this firmware keeps: 48 01 name 0 mark(3) other(0/1), the reply's end; Hyperlands before marks
+  // says nothing, and is known by its engines
+  let own = names.includes("OBERVAVE") ? { mark: HL_MARK, name: "Hyperlands", other: false, asks: false } : { mark: "", name: "", other: false, asks: false };
+  let k = ext.length - 6; while (k > 1 && ext[k] >= 32) k--;
+  if (k > 0 && ext[ext.length - 5] === 0 && ext[k] === 1 && ext[k - 1] === 0x48)
+    own = { name: String.fromCharCode(...ext.slice(k + 1, -5)), mark: String.fromCharCode(...ext.slice(-4, -1)), other: ext[ext.length - 1] === 1, asks: true };
+  return { text, version: text.replace(/^FELUCCA\s*/i, ""), count, names, backup, own, mine: own.mark === OWN.mark };
+}
+// the first port pair that answers INFO: { link, info }, or null
+async function findFm1(access) {
+  const outs = [...access.outputs.values()];
+  for (const input of access.inputs.values()) {
+    if (input.state === "disconnected" || !FM1_PORT.test(input.name || "")) continue;
+    const output = outs.find((o) => o.name === input.name && o.state !== "disconnected");
+    if (!output) continue;
+    try { await input.open(); await output.open(); } catch { continue; }
+    const link = new Fm1Link(input, output);
+    try { return { link, info: parseInfo(await link.request([ED.INFO], { timeout: 700, retries: 2 })) }; } catch { link.close(); }
+  }
+  return null;
+}
+
+// ------------------------------------------------------------------------------------------------ sounds ---
+const rcCheck = (rc) => { if (rc) throw new Error(({ 1: "The FM-1 did not accept this.", 2: "The FM-1 could not write it. Stop playback and try again." })[rc] || `The FM-1 answered ${rc}.`); };
+const cleanName = (s) => String(s || "").toUpperCase().replace(/[^ -~]/g, "").trim().slice(0, 12).trim();
+
+// every slot: { slot (0..), used, engine, name, cat, bank }; bank: its sound bank + 1, null when the firmware does not say
+async function listSounds(request) {
+  const out = [];
+  for (let start = 0, total = 1; start < total; start += 16) {
+    const a = await request([ED.UP_LIST, [start, 16]], { timeout: 1500, retries: 1 });
+    const n = a[1]; let i = 3; const page = [];
+    for (let k = 0; k < n; k++) { const used = a[i], engine = a[i + 1]; let name; [name, i] = str0(a, i + 2); page.push({ slot: start + k, used: !!used, engine, name }); }
+    page.forEach((s, k) => { s.cat = a[i + k] || 0; }); i += n;
+    total = a.length >= i + 2 ? a[i] | a[i + 1] << 7 : a[2]; i += 2;
+    page.forEach((s, k) => { s.bank = a.length >= i + n ? a[i + k] : null; });
+    out.push(...page);
+    if (!n) break;
+  }
+  return out;
+}
+// a slot whole: { engine, name, p, pat (32 bytes), kind, hi, cat, bank, fm6 (128 bytes or null) }
+async function getSound(request, slot, count, fm6Engine) {
+  const a = await request([ED.UP_GET, [slot]], { timeout: 1500, retries: 1 });
+  if (!a[1]) throw new Error("This slot is empty.");
+  let [name, i] = str0(a, 3);
+  const p = Array.from({ length: count }, (_, k) => r14(a, i + 2 * k)); i += 2 * count;
+  const pat = a.slice(i, i + 32); i += 32;
+  const kind = a[i++], hi = kind ? a.slice(i, i + 16) : []; i += hi.length;
+  const s = { engine: a[2], name, p, pat, kind, hi, cat: a[i] || 0, bank: a[i + 1] || 0, fm6: null };
+  if (s.engine === fm6Engine) {
+    const f = await request([ED.FM6_GET, [3, slot]], { timeout: 1500, retries: 1 });
+    if (f.length === 131 && !f[2]) s.fm6 = f.slice(3);
+  }
+  return s;
+}
+async function putSound(request, slot, s) {
+  const name = cleanName(s.name) || "SOUND";
+  const put = [slot, s.engine, ...[...name].map((c) => c.charCodeAt(0)), 0, ...s.p.flatMap((v) => v14(Math.max(-64, Math.min(127, v)))),
+    ...(s.pat || Array(32).fill(0)), s.kind ? 1 : 0, ...(s.kind ? s.hi : Array(16).fill(0)), s.cat || 0, s.bank || 0];
+  const a = await request([ED.UP_PUT, put], { timeout: 4000 }); rcCheck(a[1]);
+  if (s.fm6) { const f = await request([ED.FM6_PUT, [3, slot, ...s.fm6]], { timeout: 4000 }); rcCheck(f[2]); }
+}
+async function eraseSound(request, slot) { rcCheck((await request([ED.UP_ERASE, [slot]], { timeout: 4000 }))[1]); }
+async function storeSound(request, slot, name) {
+  rcCheck((await request([ED.UP_STORE, [slot, ...[...cleanName(name)].map((c) => c.charCodeAt(0)), 0]], { timeout: 4000 }))[1]);
+}
+// two slots change places (either may be empty): both read first; the one that would be lost is written first
+async function swapSounds(request, a, b, list, count, fm6Engine) {
+  const read = async (k) => (list[k]?.used ? getSound(request, k, count, fm6Engine) : null);
+  const A = await read(a), B = await read(b);
+  if (A) await putSound(request, b, A); else await eraseSound(request, b);
+  if (B) await putSound(request, a, B); else await eraseSound(request, a);
+}
+// one sound as a file, its engine by name (a later firmware may number them otherwise)
+function soundFile(s, engineName) {
+  return JSON.stringify({ format: "hyperlands-sound", version: 1, from: { mark: OWN.mark, name: OWN.name }, name: s.name, engine: engineName, created: new Date().toISOString(),
+    values: s.p, pattern: s.pat || null, grid: s.kind ? s.hi : null, category: s.cat || 0, bank: s.bank || 0, fm6: s.fm6 || null });
+}
+function readSoundFile(text, names, count) {
+  let f; try { f = JSON.parse(text); } catch { f = null; }
+  const bytes = (a, n) => a == null || (Array.isArray(a) && a.length === n && a.every((v) => Number.isInteger(v) && v >= 0 && v < 128));
+  if (!f || f.format !== "hyperlands-sound" || f.version !== 1 || !Array.isArray(f.values) || f.values.some((v) => !Number.isInteger(v)))
+    throw new Error("This is not a RetroModern sound file.");
+  // (a synth's settings mean the same in every firmware with that engine; a kit is a number, each firmware's own)
+  if (f.engine === "DRUM" && (f.from?.mark || HL_MARK) !== OWN.mark) throw notOurs(f.from?.name || "Hyperlands");
+  const engine = names.indexOf(f.engine);
+  if (engine < 0 || f.values.length !== count) throw new Error("This sound was made with a different version. Update your FM-1 and try again.");
+  if (!bytes(f.pattern, 32) || !bytes(f.grid, 16) || !bytes(f.fm6, 128)) throw new Error("This sound file is damaged.");
+  const small = (v) => (Number.isInteger(v) && v >= 0 && v < 128 ? v : 0);
+  return { engine, name: cleanName(f.name) || "SOUND", p: f.values, pat: f.pattern, kind: f.grid ? 1 : 0, hi: f.grid || [],
+    cat: small(f.category) < 9 ? small(f.category) : 0, bank: small(f.bank), fm6: f.fm6 };
+}
+
+// --------------------------------------------------------------------------- songs and sounds in one file ---
+// { format: "hyperlands-backup", version: 1, firmware, created, songs: [as fm1backup.js captureSongs], sounds: [{ id, size, crc, data }] }
+// from: { mark, name }, the firmware it was made on (a file without it: told by its songs' and sounds' marks)
+// sounds: the FM-1's own records of its sound slots (BACKUP ids 6, 7, 9: 1..32; 10..18: 33..128)
+const SOUND_IDS = [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+const b64 = (bytes) => { let s = ""; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); };
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function soundObjects(request) {
+  const list = bkManifest(await request([BACKUP_CMD.LIST, []], { timeout: 5000 })).filter((o) => SOUND_IDS.includes(o.id));
+  const a = await request([BACKUP_CMD.LIST, [1]], { timeout: 5000 }).catch(() => []);     // (firmware before 128 sounds: refused)
+  if (a[0] === 1 && !a[1] && a.length === 3 + a[2] * 11)
+    for (let k = 0; k < a[2]; k++) list.push({ id: a[3 + 11 * k], size: bkR32(a, 4 + 11 * k), crc: bkR32(a, 9 + 11 * k) });
+  return list;
+}
+async function captureSounds(request, onPiece = () => {}, list = null) {
+  const out = [];
+  for (const o of (list || await soundObjects(request)).filter((x) => x.size)) {
+    const bytes = new Uint8Array(o.size);
+    for (let off = 0; off < o.size; off += 256) {
+      const n = Math.min(256, o.size - off);
+      const a = await request([BACKUP_CMD.GET, [o.id, ...bkU32(off), n & 127, n >>> 7]], { timeout: 1500, retries: 1 });
+      if (a[1] || a[0] !== o.id || bkR32(a, 2) !== off) throw new Error("The backup stopped. Stop playback on the FM-1 and try again.");
+      bytes.set(bkUnpack(a.slice(9), n), off); onPiece(n);
+    }
+    if (bkCrc(bytes) !== o.crc) throw new Error("The FM-1 changed during the backup. Stop playback and try again.");
+    out.push({ id: o.id, size: o.size, crc: o.crc, data: b64(bytes) });
+  }
+  return out;
+}
+async function captureAll(request, firmware, onProgress = () => {}, from = OWN) {
+  const objs = await soundObjects(request), size = objs.reduce((n, o) => n + o.size, 0); let done = 0;
+  const sounds = await captureSounds(request, (n) => { done += n; onProgress(done / Math.max(1, size) * 0.4); }, objs);
+  const songs = await captureSongs(request, firmware, (d, t) => onProgress(0.4 + 0.6 * d / Math.max(1, t)), from.mark);
+  onProgress(1);
+  return { format: "hyperlands-backup", version: 1, from: { mark: from.mark, name: from.name }, firmware, created: new Date().toISOString(), songs: songs.songs, sounds };
+}
+// a stored sound object's mark ("UPB1", "UPF6": Hyperlands'), "" when it has none
+const markOfSound = (b) => { const m = String.fromCharCode(...b.subarray(0, 4)); return m === "UPB1" || m === "UPF6" ? HL_MARK : /^[A-Z0-9]{3}[34]$/.test(m) ? m.slice(0, 3) : ""; };
+// any backup these pages ever saved -> { songs: a songs file or null, sounds: [{ id, size, crc, bytes }] }
+function readAll(text) {
+  let f; try { f = typeof text === "string" ? JSON.parse(text) : text; } catch { f = null; }
+  if (!f || !["hyperlands-backup", "hyperlands-songs", "felucca-backup"].includes(f.format)) throw new Error("This is not a RetroModern backup file.");
+  let songs = null, raw = [];
+  if (f.format === "hyperlands-backup") {
+    if (f.version !== 1 || !Array.isArray(f.songs) || !Array.isArray(f.sounds)) throw new Error("This is not a RetroModern backup file.");
+    songs = readSongs({ format: "hyperlands-songs", version: 1, firmware: f.firmware, created: f.created, from: f.from, songs: f.songs });
+    raw = f.sounds;
+  } else {
+    songs = readSongs(f);
+    if (f.format === "felucca-backup") raw = [...readBackup(f).objects.filter((o) => SOUND_IDS.includes(o.id) && o.size), ...(Array.isArray(f.more) ? f.more : [])];
+  }
+  const sounds = raw.map((o) => {
+    if (!o || !SOUND_IDS.includes(o.id) || typeof o.data !== "string" || !(o.size > 0 && o.size <= 4096)) throw new Error("This backup file is damaged.");
+    const bytes = unb64(o.data);
+    if (bytes.length !== o.size || bkCrc(bytes) !== o.crc) throw new Error("This backup file is damaged.");
+    if (markOfSound(bytes) && markOfSound(bytes) !== OWN.mark) throw notOurs(f.from?.name || (markOfSound(bytes) === HL_MARK ? "Hyperlands" : ""));
+    return { id: o.id, size: o.size, crc: o.crc, bytes };
+  });
+  return { songs: songs.songs.length ? songs : null, songCount: songs.songs.length, sounds };
+}
+async function restoreAll(request, text, onProgress = () => {}) {
+  const f = readAll(text);                                     // every byte checked before the first write
+  const able = new Set((await soundObjects(request)).map((o) => o.id));
+  if (f.sounds.some((o) => !able.has(o.id))) throw new Error("This backup has more sounds than your FM-1's version can hold. Install the current version first.");
+  const part = f.sounds.length ? 0.4 : 0; let done = 0;
+  const size = f.sounds.reduce((n, o) => n + o.size, 0);
+  const put = async (args) => { const a = await request([BACKUP_CMD.PUT, args], { timeout: 6000 }); if (a[2]) throw new Error(a[2] === 3 ? "Stop playback on the FM-1 and try again." : "The FM-1 could not write the backup."); };
+  for (const o of f.sounds) {
+    await put([0, o.id, ...bkU32(o.size), ...bkU32(o.crc)]);
+    try {
+      for (let off = 0; off < o.size; off += 256) {
+        const c = o.bytes.subarray(off, off + 256);
+        await put([1, o.id, ...bkU32(off), ...bkPack(c)]); done += c.length; onProgress(done / size * part);
+      }
+      await put([2, o.id]);
+    } catch (e) { await put([3, o.id]).catch(() => {}); throw e; }
+  }
+  if (f.songs) await restoreSongs(request, f.songs, (d, t) => onProgress(part + (1 - part) * d / Math.max(1, t)));
+  onProgress(1);
+  return f;
+}
+function saveFile(data, name, type = "application/json") {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = document.createElement("a"); a.href = url; a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const $ = (id) => document.getElementById(id);
+const TEXT = {
+  ja: {
+    lede: "210 の音色と 13 のドラムキットで曲を作り、RetroFi エフェクトで古いテープやレコードのような音にできます。無料で、いつでも M‑VAVE のファームウェアに戻せます。",
+    helpT: "困ったとき",
+    n3b: "スライダーを動かすと、ソングの再生中でも FM‑1 の音がその場で変わります。",
+    n3: "自分の音を作る",
+    n2go: "シーケンサーを開く",
+    n2b: "4 つのトラックを一画面で見ながら、RetroModern の音で作れます。できたソングは FM‑1 に入れて演奏できます。",
+    n2: "パソコンで一曲を書く",
+    afterGo: "はじめの一歩を読む (英語)",
+    n1b: "新しいソングには、ベース、テープストリングス、リード、ドラムが入っています。どれかを選んで弾いてみましょう。",
+    n1: "電源を入れたらすぐ演奏",
+    nextT: "最初の一曲を作る",
+    k3go: "戻し方を見る",
+    k3b: "このページから M‑VAVE の公式ファームウェアに戻せます。その前にバックアップを保存し、ダウンロードフォルダーにファイルがあることを確かめてください。",
+    k3: "いつでも元に戻せる",
+    k2b: "インストールの前にバックアップを保存し、ダウンロードフォルダーにファイルがあることを確かめてください。RetroModern ではほかのファームウェアのソングを開けないので、戻すときにこのファイルが必要です。",
+    k2: "ほかのファームウェアから移る",
+    k1b: "RetroModern を更新しても、ソングと音色は FM‑1 に残ります。先にパソコンへコピーを保存することもできます。",
+    k1: "更新しても続きから",
+    keepT: "作った音楽はそのまま",
+    k2go: "ソングと音色をバックアップ",
+    cantSaveT: "このファームウェアはここではバックアップできません",
+    cantSave: "残したい音楽がある場合は、RetroModern を入れる前に、そのファームウェアのインストールページで保存してください。",
+    otherSaving: "先に FM‑1 のソングと音色を保存中", 
+    
+    otherBack: " 以前の RetroModern のソングと音色は「バックアップを戻す」で戻せます。",
+    otherRuns: "この FM‑1 では別のファームウェアが動いています。先に RetroModern をインストールしてください。",
+    
+    title: "RetroModern をインストール", other: "English",
+    s1: "FM‑1 をつなぐ", s1b: "充電してから、USB ケーブルでパソコンにつなぎます。このページは Chrome か Edge で開いてください。",
+    s2: "「インストール」を押す", s2b: "ほかのファームウェアから移る場合は、先にソングと音色をバックアップしてください。ブラウザが MIDI の使用をたずねたら、許可してください。",
+    s3: "演奏する", s3b: "このページに「インストールしました」と出るまでケーブルを抜かないでください。あとはトラックを選んで弾くだけです。",
+    news: "新しくなったこと (英語)", allNews: "以前のバージョン",
+    version: "バージョン ", install: "インストール ", again: "もう一度試す",
+    connYes: "FM‑1 接続中", connNo: "FM‑1 はまだつながっていません", running: "現在のバージョン ",
+    backupAll: "先にソングと音色を保存", restoreAll: "バックアップを戻す",
+    edTitle: "音色づくりはパソコンで", edText: "すべてのつまみを一画面に。スライダーを動かすと FM‑1 の音がその場で変わります。128 個の音色の整理、セットリスト、MIDI の読み込みもここで。", edGo: "エディターを開く",
+    failTitle: "インストールが途中で止まったとき", failText: "USB ケーブルを挿し直して、もう一度「インストール」を押してください。FM‑1 は終わるまで書き込みモードで待っています。それでも起動しない場合は、FM‑1 Transporter という小さな基板で復旧できます。",
+    riskTitle: "自己責任でお使いください", risk: "RetroModern はコミュニティによるカスタムファームウェアです。FM‑1 が壊れたり不具合が起きたりしても、作者は責任を負いません。公式ファームウェアにはいつでも戻せます。", report: "GitHub で不具合を知らせる",
+    credTitle: "クレジットとライセンス",
+    keepIn: "USB を抜かず、このページを開いたままにしてください。", keepShort: "USB を接続したままにしてください。",
+    saving: "ソングと音色を保存中", restoring: "バックアップを戻しています", 
+    nSong: " ソング", nSongs: " ソング", nSounds: "音色", 
+    oldFw: "この FM‑1 のバージョンは、このページではバックアップできません。残したい音楽がある場合は、RetroModern を入れる前に、そのファームウェアのインストールページで保存してください。",
+    back: "M‑VAVEから公式FM‑1 V15かV16を取得し、未変更のFM-1.fwscを選んでください。ファイルはこのブラウザ内で検証し、サーバーへ送りません。",
+    stockTitle: "M‑VAVE の公式ファームウェアに戻す", stockFile: "公式FM-1.fwsc", stockGo: "バックアップして公式ファームウェアへ戻す",
+    stockBackup: "先に曲・音色・設定のバックアップを作ります。続ける前に、ダウンロードフォルダーにファイルがあることを確かめてください。RetroModern をもう一度インストールしたあと、「バックアップを戻す」でソングと音色を戻せます。",
+    stockRecovery: "更新中断の再開：全体バックアップはすでにパソコンへ保存済み",
+    stockValid: "公式ファームウェアを確認しました: ", 
+    stockNeedBackup: "書き込みモードからはバックアップできません。保存済みバックアップがある場合だけ、更新中断の再開にチェックしてください。",
+    stockUnsupported: "このファームウェアは全体バックアップに未対応です。先に最新の RetroModern をインストールしてください。",
+    backup: "全体バックアップ保存中", stockError: "公式ファイルを確認できません: ",
+    nomidi: "このブラウザでは使えません。Chrome か Edge で開いてください。", loadfail: "読み込めませんでした: ",
+    start: "開始します", verify: "確認中", loader: "書き込みモードに切り替え中", write: "インストール中",
+    reboot: "再起動中", stopped: "途中で止まりました。USB を挿し直してもう一度押してください。",
+    error: "エラー: ",
+    denied: "MIDI の使用が許可されませんでした。アドレスバーのサイト設定で MIDI を許可して、もう一度押してください。",
+    notfound: "FM‑1 が見つかりません。USB ケーブル（データ通信用か）を確かめ、MIDI を使う他のアプリを閉じてから、もう一度押してください。",
+    model: "接続されている機器は FM‑1 ではありません。",
+    lost: "USB の接続が切れました。挿し直してもう一度押してください。",
+    noloader: "書き込みモードの FM‑1 が見つかりません。USB を挿し直してもう一度押してください（終わるまで書き込みモードのままです）。",
+    noreturn: "FM‑1 が戻ってきません。電源を入れ直してください。",
+    mismatch: "書き込みは終わりましたが、FM‑1 が別のバージョンを報告しています: ",
+    badpkg: "インストールするファイルが壊れています。ページを再読み込みしてください。",
+    leave: "書き込み中です。ページを閉じないでください。", emptyFile: "このバックアップファイルにはソングも音色も入っていません。",
+    license: "GPL-3.0、無保証。ソース:",
+    stop: "中止",
+    cancel: "キャンセル",
+    saveAgain: "もう一度保存",
+    nothingT: "保存済みのソングも音色もありません",
+    nothing: "この FM‑1 にはまだ何も保存されていません。作業中のソングを含めるには、FM‑1 で SAVE を押してから、もう一度バックアップしてください。",
+    savedT: "バックアップを保存しました",
+    saved: "% ダウンロードフォルダーにあります。",
+    restoreT: "このバックアップを戻しますか？",
+    restoreQ: "%\n\nFM‑1 の同じスロットの内容は置き換えられます。ほかはそのまま残ります。",
+    restoreYes: "戻す",
+    madeOn: "作成日: ",
+    restoredT: "バックアップを戻しました",
+    restored: "FM‑1 に入りました: %",
+    whereSongs: " ソングは SEQ を長押しして KNOB 1 で選べます。",
+    whereSounds: " 音色は PRESETS の USER にあります。",
+    strangerT: "この FM‑1 では別のファームウェアが動いています",
+    strangerQ: "RetroModern は別のファームウェアのソングと音色をバックアップできず、上書きすることがあります。\n\n残したい場合はここで中止し、先にそのファームウェアのインストーラーでバックアップしてください。",
+    strangerYes: "RetroModern をインストール",
+    otherSavedT: "% のソングと音色を保存しました",
+    otherSaved: "続ける前に、ダウンロードフォルダーにファイルがあることを確かめてください。\n\n% に戻すときは、% をもう一度インストールしてからこのファイルを戻してください。",
+    otherCantT: "% はここではバックアップできません",
+    otherCant: "ソングと音色は、RetroModern で消去を選ぶまで FM‑1 に残ります。",
+    otherRoomT: "FM‑1 から % のデータを消去しますか？",
+    otherRoom: "RetroModern をインストールしましたが、RetroModern が保存に使う場所には、まだ % のデータが残っています。データは先ほど保存したバックアップファイルにあります。\n\n残した場合は、保存するときに RetroModern がもう一度たずねます。",
+    otherRoomYes: "消去する",
+    otherRoomNo: "残す",
+    otherClearT: "別のファームウェアのソングと音色を消去しますか？",
+    otherClear: "この FM‑1 にまだ残っています。バックアップを戻すと、すべて消去されます。残したい場合はここで中止し、先にそのファームウェアのインストールページでバックアップしてください。",
+    otherClearYes: "消去して戻す",
+    otherStayT: "インストールはしていません",
+    otherStay: "FM‑1 は元のままです。",
+    stockT: "続ける前にバックアップを確かめてください",
+    stockQ: "ダウンロードフォルダーにファイルがあるか見てください。\n\n公式ファームウェアでは RetroModern のソングを開けません。戻すには、RetroModern をもう一度インストールしてこのファイルを戻してください。",
+    stockHaveT: "バックアップファイルはありますか？",
+    stockHave: "中断した更新を最後まで行います。公式ファームウェアでは RetroModern のソングを開けないので、戻すにはこのファイルが必要です。",
+    stockYes: "ファイルがあります。続ける",
+    doneT: "RetroModern % をインストールしました",
+    done: "トラックを選んで、演奏を始めましょう。",
+    doneStockT: "公式ファームウェアに戻りました",
+    doneStock: "FM‑1 は M‑VAVE の公式ファームウェアで動いています。",
+  },
+  en: {
+    lede: "Get 210 sounds and 13 drum kits for your songs, and use RetroFi effects to make them sound like worn tape or a dusty record. It's free, and you can go back to M‑VAVE's firmware whenever you like.",
+    helpT: "Get help",
+    n3b: "Move a slider and hear the change on your FM‑1, even while a song plays.",
+    n3: "Make a sound your own",
+    n2go: "Open the sequencer",
+    n2b: "See all four tracks at once and hear them with RetroModern's own sounds. Put the song on your FM‑1 when you're ready to play it.",
+    n2: "Write a whole song on your computer",
+    afterGo: "Read the first steps",
+    n1b: "A new song opens with a bass, tape strings, a lead and drums already loaded. Pick one and start playing.",
+    n1: "Play as soon as it's on",
+    nextT: "Start your first song",
+    k3go: "See how to go back",
+    k3b: "You can return to M‑VAVE's own firmware from this page. Before you do, save a backup and check that the file is in your Downloads folder.",
+    k3: "Go back whenever you like",
+    k2b: "Save a backup before you install, and check that the file is in your Downloads folder. RetroModern can't open songs from other firmware, so you'll need the file if you go back.",
+    k2: "Switch from another firmware",
+    k1b: "Your songs and sounds stay on your FM‑1 when you update RetroModern. You can save a copy to your computer first.",
+    k1: "Update and pick up where you left off",
+    keepT: "Keep the music you've made",
+    k2go: "Back up my songs and sounds",
+    cantSaveT: "This firmware can't be backed up from here",
+    cantSave: "If you have music you want to keep, save it with that firmware's own install page before you install RetroModern.",
+    otherSaving: "Saving the music on your FM‑1 first", 
+    
+    otherBack: " If you have a RetroModern backup, Restore a backup brings your songs and sounds back.",
+    otherRuns: "Your FM‑1 is running a different firmware. Install RetroModern first, then restore your backup.",
+    
+    title: "Install RetroModern", other: "日本語",
+    s1: "Connect your FM‑1", s1b: "Charge it, then plug it into your computer with a USB cable. Open this page in Chrome or Edge.",
+    s2: "Press Install", s2b: "If you're switching from another firmware, back up your songs and sounds first. Choose Allow if your browser asks about MIDI.",
+    s3: "Start playing", s3b: "Leave the cable in until this page says RetroModern is installed. Then pick a track and play.",
+    news: "See what's new", allNews: "Past versions",
+    version: "Version ", install: "Install ", again: "Try again",
+    connYes: "FM‑1 connected", connNo: "No FM‑1 connected yet", running: "running ",
+    backupAll: "Back up my songs and sounds first", restoreAll: "Restore a backup",
+    edTitle: "Shape your sounds on a big screen", edText: "See every setting at once. Move a slider and hear it on your FM‑1 while it plays. Organize your 128 sounds, order your setlist and bring in MIDI files.", edGo: "Open the editor",
+    failTitle: "Finish an install that stopped", failText: "Your FM‑1 waits in update mode until the install is finished. Unplug the USB cable, plug it back in and press Install again. If your FM‑1 still won't start, you can bring it back with a small add-on board called FM‑1 Transporter.",
+    riskTitle: "Use at your own risk", risk: "RetroModern is custom firmware made by the community. The authors take no responsibility if your FM‑1 is damaged or misbehaves. You can go back to M‑VAVE's own firmware at any time.", report: "Report a problem on GitHub",
+    credTitle: "Credits and licenses",
+    keepIn: "Keep the cable in and this page open.", keepShort: "Keep the cable in.",
+    saving: "Saving your songs and sounds", restoring: "Restoring your backup", 
+    nSong: " song", nSongs: " songs", nSounds: "your sounds", 
+    oldFw: "This page can't back up the version on your FM‑1. If you have music you want to keep, save it with that firmware's own install page before you install RetroModern.",
+    back: "Download V15 or V16 from M‑VAVE, then choose its FM-1.fwsc file here. Your browser checks the file, and it never leaves your computer.",
+    stockTitle: "Go back to M‑VAVE's own firmware", stockFile: "M‑VAVE's FM-1.fwsc file", stockGo: "Back up and go back",
+    stockBackup: "This page makes a backup of your songs, sounds and settings first. Check that the file is in your Downloads folder before you continue. If you install RetroModern again, press Restore a backup to put your songs and sounds back.",
+    stockRecovery: "My last update was interrupted, and I already have a complete backup on this computer",
+    stockValid: "M‑VAVE's firmware file is ready: ", 
+    stockNeedBackup: "Your FM‑1 is in update mode, so it can't make a backup. If you already have one, tick the box about an interrupted update and try again.",
+    stockUnsupported: "This firmware can't make a complete backup. Install the current RetroModern first.",
+    backup: "Saving a complete backup", stockError: "This isn't one of M‑VAVE's firmware files: ",
+    nomidi: "This browser can't install it. Open this page in Chrome or Edge.", loadfail: "The page couldn't load the firmware. Reload it and try again. ",
+    start: "Starting", verify: "Checking the file", loader: "Switching to update mode", write: "Installing",
+    reboot: "Restarting your FM‑1", stopped: "The install stopped. Unplug the cable, plug it back in and press the button again.",
+    error: "Error: ",
+    denied: "MIDI wasn't allowed. Allow it in the site settings (left of the address), then try again.",
+    notfound: "No FM‑1 found. Close your other music apps and try again. If that doesn't help, try another USB cable, because some only charge.",
+    model: "That isn't an FM‑1. Connect your FM‑1 and try again.",
+    lost: "The USB connection was lost. Unplug the cable, plug it back in and try again.",
+    noloader: "Your FM‑1 is in update mode, but this page can't find it. Unplug the USB cable, plug it back in and try again.",
+    noreturn: "Your FM‑1 didn't restart. Turn it off and on again.",
+    mismatch: "The install finished, but your FM‑1 reports a different version: ",
+    badpkg: "The file to install is damaged. Reload the page.",
+    leave: "Writing. Do not close the page.", emptyFile: "This backup file has no songs or sounds in it.",
+    license: "GPL-3.0, no warranty. Source:",
+    stop: "Stop",
+    cancel: "Cancel",
+    saveAgain: "Save the file again",
+    nothingT: "No saved songs or sounds to back up",
+    nothing: "This FM‑1 has nothing saved on it yet. To include the song you're working on, tap SAVE on the FM‑1, then back up again.",
+    savedT: "Backup saved",
+    saved: "% Look for the file in your Downloads folder.",
+    restoreT: "Restore this backup?",
+    restoreQ: "%\n\nIt replaces what is in the same slots on your FM‑1. Everything else stays as it is.",
+    restoreYes: "Restore",
+    madeOn: "Made on ",
+    restoredT: "Backup restored",
+    restored: "Now on your FM‑1: %",
+    whereSongs: " To find your songs, long-press SEQ and turn KNOB 1.",
+    whereSounds: " Your sounds are in PRESETS, under USER.",
+    strangerT: "Another firmware is on this FM‑1",
+    strangerQ: "RetroModern can't back up another firmware's songs and sounds, and may write over them.\n\nTo keep them, stop here and back them up with that firmware's own installer first.",
+    strangerYes: "Install RetroModern",
+    otherSavedT: "Your % songs and sounds are backed up",
+    otherSaved: "Look for the file in your Downloads folder before you go on.\n\nTo go back later, install % again and restore this file.",
+    otherCantT: "% can't be backed up from here",
+    otherCant: "Its songs and sounds stay on your FM‑1 until you choose to erase them in RetroModern.",
+    otherRoomT: "Clear your % music from the FM‑1?",
+    otherRoom: "RetroModern is installed, but your % music still takes up the space it needs to save. That music is in the backup file you just saved.\n\nIf you keep it on the FM‑1, RetroModern asks again when you save.",
+    otherRoomYes: "Clear it",
+    otherRoomNo: "Keep it",
+    otherClearT: "Erase another firmware's songs and sounds?",
+    otherClear: "They're still on this FM‑1, and restoring your backup erases all of them. To keep them, stop here and back them up on that firmware's own install page first.",
+    otherClearYes: "Erase and restore",
+    otherStayT: "Nothing was installed",
+    otherStay: "Your FM‑1 is as it was.",
+    stockT: "Check your backup before you go on",
+    stockQ: "Look for the file in your Downloads folder.\n\nM‑VAVE's firmware can't open RetroModern songs. To get them back, install RetroModern again and restore this file.",
+    stockHaveT: "Do you have your backup file?",
+    stockHave: "This finishes the interrupted update. M‑VAVE's firmware can't open RetroModern songs, so you need the file to get them back.",
+    stockYes: "I have the file. Continue",
+    doneT: "RetroModern % is installed",
+    done: "Pick a track and start playing.",
+    doneStockT: "M‑VAVE's firmware is back",
+    doneStock: "Your FM‑1 is running M‑VAVE's own firmware again.",
+  },
+};
+const meta = {"version": "1.0", "product": "FM-1_1972", "pkg": "../../firmware/retromodern-1.0.fwsc", "notes": 1};
+let lang = "en";
+const t = (k) => TEXT[lang][k];
+let last = null, fm1 = null, failed = false, image = null, stock = null, stockEpoch = 0, writing = false, stepKey = "start", keepKey = "keepIn";
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = t(e.dataset.t); });
+  $("lang").textContent = t("other"); $("lang").lang = lang === "ja" ? "en" : "ja";
+  $("ver").textContent = t("version") + meta.version; $("news").href = "../../releases/#" + meta.version; $("rel").hidden = !meta.notes; $("all-news").hidden = meta.notes < 2;
+  $("go").textContent = failed ? t("again") : t("install") + meta.version;
+  $("step").textContent = t(stepKey); $("keep").textContent = t(keepKey);
+  drawConn(); if (last) say(...last);
+}
+function drawConn() {
+  $("conn").classList.toggle("on", !!fm1);
+  $("conn-t").textContent = t(fm1 ? "connYes" : "connNo");
+  $("conn-v").textContent = fm1?.version ? t("running") + fm1.version : "";
+}
+$("lang").addEventListener("click", () => { lang = lang === "ja" ? "en" : "ja"; applyLang(); });
+// what happened: a line, with a title when it has one ("%" in either: the argument), at the top of the card until the next thing
+const put = (text, arg) => (text.includes("%") ? text.replaceAll("%", arg) : text);
+function say(k, arg = "", kind = "") {
+  last = k ? [k, arg, kind] : null; $("note").hidden = !k; $("note").className = "msg " + kind;
+  const title = k && TEXT[lang][k + "T"]; $("note-t").textContent = title ? put(title, arg) : "";
+  $("status").textContent = !k ? "" : title || t(k).includes("%") ? put(t(k), arg) : t(k) + arg;
+  if (k) $("note").scrollIntoView?.({ block: "nearest" });
+}
+// a question in the page (a browser's own box says too little and hides what it asks about): true for yes.
+// again: a third button that does something and leaves the question there
+async function ask(title, text, yes, no = "stop", again = null) {
+  const was = !$("busy").hidden;
+  $("ask-t").textContent = title; $("ask-p").textContent = text; $("ask-yes").textContent = t(yes); $("ask-no").textContent = t(no);
+  $("ask-again").hidden = !again; $("ask-again").textContent = t("saveAgain"); $("ask-again").onclick = again;
+  $("idle").style.display = "none"; $("busy").hidden = true; $("note").hidden = true; $("ask").hidden = false; $("ask").focus(); $("ask").scrollIntoView?.({ block: "nearest" });
+  const r = await new Promise((ok) => { $("ask-yes").onclick = () => ok(true); $("ask-no").onclick = () => ok(false); });
+  $("ask").hidden = true; if (was) $("busy").hidden = false; else $("idle").style.display = "contents";
+  return r;
+}
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const bad = (k, arg = "") => say(k, arg, "bad");
+const log = (s) => { $("log").textContent += s + "\n"; };
+const failWith = (e) => { if (e?.code && TEXT[lang][e.code]) bad(e.code, e.detail || ""); else bad("error", e?.message || String(e)); log(String(e?.stack || e)); };
+
+// ---- the progress view: it takes the card while anything is read or written
+function progress(share, key) {
+  if (key) { stepKey = key; $("step").textContent = t(key); }
+  if (share == null) return;
+  const p = Math.max(0, Math.min(100, Math.round(share * 100)));
+  $("pct").textContent = p + "%"; $("bar").firstElementChild.style.width = p + "%"; $("bar").setAttribute("aria-valuenow", p);
+}
+let since = 0;                             // a quick job still shows for a moment: a flash reads as a fault
+const seen = async () => { progress(1); await new Promise((r) => setTimeout(r, Math.max(300, 1200 - (performance.now() - since)))); };
+function busy(on, key = "start", keep = "keepIn") {
+  writing = on; since = performance.now();
+  if (on) { keepKey = keep; $("keep").textContent = t(keep); say(null); finished(false); progress(0, key); $("bar").scrollIntoView?.({ block: "nearest" }); }
+  $("idle").style.display = on ? "none" : "contents"; $("busy").hidden = !on; $("conn").hidden = on;
+  $("go").disabled = on || !image; $("stock-go").disabled = on || !stock; $("stock-file").disabled = on; $("stock-recovery").disabled = on;
+}
+window.addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = t("leave"); } });
+// an install's steps as one bar: 74 pieces checked, 1167 written, the rest is waiting for the FM-1
+const VERIFY = 74, WRITE = 1167;
+const installStep = (k, n) => {
+  log(`${k} ${n ?? ""}`);
+  if (k === "start") progress(0.01, k);
+  if (k === "verify") progress(0.01 + 0.07 * Math.min(1, n / VERIFY), k);
+  if (k === "loader") progress(0.09, k);
+  if (k === "write") progress(0.1 + 0.86 * Math.min(1, n / WRITE), k);
+  if (k === "reboot") progress(0.97, k);
+  if (k === "done") progress(1, "reboot");
+};
+applyLang();
+
+// ---- the FM-1: shown when it is plugged in (only once the browser already allows MIDI: no question on opening the page)
+let access = null, looking = false;
+async function midi() {
+  if (!access) { access = await navigator.requestMIDIAccess({ sysex: true }); access.onstatechange = () => setTimeout(look, 400); }
+  return access;
+}
+async function look() {
+  if (writing || looking || !access) return;
+  looking = true;
+  try { const f = await findFm1(access); fm1 = f ? { version: (f.info.mine || !f.info.own.name ? "" : f.info.own.name + " ") + f.info.version } : null; f?.link.close(); } catch { fm1 = null; }
+  looking = false; if (!writing) drawConn();
+}
+async function open(saving = false) {      // a connection for one job, or null (the reason said)
+  let m; try { m = await midi(); } catch { bad("denied"); return null; }
+  while (looking) await new Promise((r) => setTimeout(r, 100));
+  const f = await findFm1(m);
+  if (!f) {                                // (Dec 28) an FM-1 with a firmware this page can't back up is not a missing FM-1
+    const d = saving && TEXT[lang].cantSave ? await new Updater(m, log).find((id) => /^FM-1$/i.test(id.model)).catch(() => null) : null;
+    d?.link.close(); bad(d ? "cantSave" : "notfound"); return null;
+  }
+  if (!f.info.backup) { f.link.close(); bad("oldFw"); return null; }
+  return f;
+}
+(async () => {
+  if (!navigator.requestMIDIAccess) { bad("nomidi"); $("save").disabled = $("load").disabled = true; return; }
+  navigator.permissions?.query({ name: "midi", sysex: true }).then(async (p) => { if (p.state === "granted") { await midi(); look(); } }).catch(() => {});
+  try {
+    const r = await fetch(meta.pkg);
+    if (!r.ok) throw new Error(`${meta.pkg}: HTTP ${r.status}`);
+    const pkg = new Uint8Array(await r.arrayBuffer());
+    if (productOf(pkg) !== meta.product) { bad("badpkg"); return; }
+    image = logicalImage(pkg);
+    $("go").disabled = writing;
+  } catch (e) { bad("loadfail", e.message); }
+})();
+
+// another firmware is on the FM-1. One of this family (it says whose music it keeps): its songs and sounds to a file
+// first, for the day it comes back. Any other but M-VAVE's own: this page can't save its music, so it says so and asks.
+// true: go on with the install
+// (Dec 22) Felucca too: it says no mark, and its own backup file holds its projects.
+// whose music is on it, and all of it as that firmware's own backup file (Dec 28: the backup button too; over Felucca it
+// saved the sounds only, its projects left out)
+const whose = (info) => (info.own.mark ? info.own : { mark: "", name: "Felucca" });
+const captureOf = (c) => { const req = (r, x) => c.link.request(r, x), o = whose(c.info);
+  return o.mark ? captureAll(req, c.info.version, (x) => progress(x), o) : captureBackup(req, c.info.version, (d, n) => progress(d / Math.max(1, n))); };
+let switching = "", saved = null;          // whose music was there; the way to save its file again, when that file holds all of it
+async function keepOther(m, up) {
+  const c = await findFm1(m); switching = ""; saved = null;
+  const stranger = () => ask(t("strangerT"), t("strangerQ"), "strangerYes");
+  if (!c) {
+    const d = await up.find((id) => /^FM-1$/i.test(id.model)); if (!d) return true;      // (the installer looks for itself, and says what is wrong)
+    d.link.close(); return d.id.version < 100 || d.id.text === meta.product || stranger();   // (FM-1_015, FM-1_016: M-VAVE's)
+  }
+  try {
+    const o = whose(c.info);
+    if (c.info.mine) return true;
+    if (!o.mark && !c.info.backup) return await stranger();
+    switching = o.name;
+    if (!c.info.backup) return await ask(put(t("otherCantT"), o.name), put(t("otherCant"), o.name), "strangerYes");
+    progress(0, "otherSaving");
+    const f = await captureOf(c), name = `${o.name}-backup-${today()}.json`;
+    if (o.mark && !f.songs.length && !f.sounds.length) return true;
+    const save = () => saveFile(JSON.stringify(f), name); save();
+    if (o.mark && !o.other) saved = save;    // (a third firmware's music, which this file does not hold: the FM-1 asks, not the page)
+    return await ask(put(t("otherSavedT"), o.name), name + (o.mark ? "\n" + what(f.songs, f.sounds.length) : "") + "\n\n" + put(t("otherSaved"), o.name), "strangerYes", "stop", save);
+  } finally { c.link.close(); }
+}
+// (Dec 22) the old music still takes the room of ours, and SAVE would ask first: one question, only when all of it is in
+// the file just saved. After Felucca the FM-1 asks: it can't tell whether an older firmware's songs are there too
+async function clearOther(m) {
+  if (!saved) return;
+  const c = await findFm1(m); if (!c) return;
+  try {
+    if (!c.info.mine || !c.info.own.other) return;
+    if (!await ask(put(t("otherRoomT"), switching), put(t("otherRoom"), switching), "otherRoomYes", "otherRoomNo", saved)) return;
+    const a = await c.link.request([BACKUP_CMD.PUT, [5, 0]], { timeout: 15000 });
+    log(`old music cleared: ${a[2]}`);
+  } catch (e) { log(String(e)); } finally { c.link.close(); }       // (not cleared: SAVE on the FM-1 asks)
+}
+$("go").addEventListener("click", async () => {
+  if (writing || !image) return;
+  let m; try { m = await midi(); } catch { bad("denied"); return; }
+  busy(true); let ok = false, stay = false;
+  while (looking) await new Promise((r) => setTimeout(r, 100));
+  try {
+    const up = new Updater(m, log);
+    const ota = await up.find((id) => /^ota-/i.test(id.model));
+    if (ota) { ota.link.close(); progress(0.1, "write"); ok = await up.resume(image, installStep, meta.product); if (!ok) bad("stopped"); }
+    else if (!await keepOther(m, up)) stay = true;
+    else { progress(0, "start"); await up.install(image, meta.product, installStep); ok = true; await clearOther(m); }
+  } catch (e) { failWith(e); }
+  failed = !ok && !stay; busy(false); $("go").textContent = failed ? t("again") : t("install") + meta.version;
+  if (ok) { say("done", meta.version, "good"); if (switching) $("status").textContent += t("otherBack"); finished(true); }
+  if (stay) say("otherStay");
+  look();
+});
+
+// ---- songs and sounds, to one file and back
+// after an install the next step is the editor: its button takes the first place
+const finished = (on) => { $("after").hidden = !on; $("after").classList.toggle("pri", on); $("go").classList.toggle("pri", !on); };
+// "2 songs (U01, U05), your sounds."
+const what = (songs, sounds) => { const n = songs.length;
+  return [n ? n + (n === 1 ? t("nSong") : t("nSongs")) + (n <= 8 ? " (" + songs.map((o) => "U" + String(o.slot).padStart(2, "0")).join(", ") + ")" : "") : "", sounds ? t("nSounds") : ""].filter(Boolean).join(lang === "ja" ? "、" : ", ") + (lang === "ja" ? "。" : "."); };
+$("save").addEventListener("click", async () => {
+  if (writing) return;
+  busy(true, "saving", "keepShort"); let c = null;
+  try {
+    c = await open(true); if (!c) return;
+    const o = whose(c.info), f = await captureOf(c);
+    await seen();
+    if (o.mark && !f.songs.length && !f.sounds.length) { say("nothing"); return; }
+    const name = `${o.name}-backup-${today()}.json`;
+    saveFile(JSON.stringify(f), name); say("saved", name + (o.mark ? ": " + what(f.songs, f.sounds.length) : "."), "good");
+  } catch (e) { failWith(e); } finally { c?.link.close(); busy(false); look(); }
+});
+$("load").addEventListener("click", () => { if (!writing) $("load-file").click(); });
+$("load-file").addEventListener("change", async () => {
+  const file = $("load-file").files[0]; $("load-file").value = "";
+  if (!file || writing) return;
+  let text, f; try { text = await file.text(); f = readAll(text); } catch (e) { failWith(e); return; }
+  const songs = f.songs?.songs || [], made = new Date(JSON.parse(text).created), has = what(songs, f.sounds.length);
+  if (!songs.length && !f.sounds.length) { bad("emptyFile"); return; }
+  if (!await ask(t("restoreT"), put(t("restoreQ"), (isNaN(made) ? "" : t("madeOn") + made.toLocaleDateString(lang === "ja" ? "ja" : "en-GB", { day: "numeric", month: "long", year: "numeric" }) + "\n") + has), "restoreYes", "cancel")) return;
+  busy(true, "restoring", "keepIn"); let c = null;
+  try {
+    c = await open(); if (!c) return;
+    if (c.info.own.mark && !c.info.mine) { bad("otherRuns"); return; }
+    c.link.onOther = () => ask(t("otherClearT"), t("otherClear"), "otherClearYes");
+    await restoreAll((r, o) => c.link.request(r, o), text, (x) => progress(x));
+    await seen(); say("restored", has + (songs.length ? t("whereSongs") : "") + (f.sounds.length ? t("whereSounds") : ""), "good");
+  } catch (e) { failWith(e); } finally { c?.link.close(); busy(false); look(); }
+});
+
+// ---- back to the official firmware
+$("stock-file").addEventListener("change", async () => {
+  const epoch = ++stockEpoch, file = $("stock-file").files[0]; stock = null; $("stock-go").disabled = true;
+  if (!file) return;
+  try {
+    if (!STOCK_SIZES.includes(file.size)) throw new Error("FM-1 V15 / V16 FM-1.fwsc");
+    const v = await validateStockPackage(new Uint8Array(await file.arrayBuffer()));
+    if (epoch !== stockEpoch) return;
+    stock = v; say("stockValid", v.version, "good"); $("stock-go").disabled = writing;
+  } catch (e) { if (epoch === stockEpoch) bad("stockError", e.message); }
+});
+$("stock-go").addEventListener("click", async () => {
+  if (!stock || writing) return;
+  const selected = stock; let c = null, ok = false;
+  let m; try { m = await midi(); } catch { bad("denied"); return; }
+  busy(true, "backup");
+  while (looking) await new Promise((r) => setTimeout(r, 100));
+  try {
+    const up = new Updater(m, log);
+    const loader = await up.find((id) => id.model === "ota-FM-1");
+    if (loader) {
+      loader.link.close();
+      if (!$("stock-recovery").checked) { bad("stockNeedBackup"); return; }
+      if (!await ask(t("stockHaveT"), t("stockHave"), "stockYes")) { say("otherStay"); return; }
+      progress(0.1, "write"); ok = await up.resume(selected.image, installStep, selected.product); if (!ok) bad("stopped");
+    } else {
+      c = await findFm1(m);
+      if (!c) { bad("notfound"); return; }
+      if (!c.info.backup) { bad("stockUnsupported"); return; }
+      const req = (r, o) => c.link.request(r, o);
+      const archive = await captureBackup(req, c.info.version, (d, n) => progress(0.9 * d / Math.max(1, n)));
+      archive.more = (await captureSounds(req)).filter((o) => o.id >= 10);        // the sounds in slots 33..128
+      if (c.info.own.mark) archive.from = { mark: c.info.own.mark, name: c.info.own.name };
+      await seen(); const name = `${c.info.own.name || "RetroModern"}-backup-${today()}.json`, save = () => saveFile(JSON.stringify(archive), name); save();
+      c.link.close(); c = null;
+      if (!await ask(t("stockT"), name + "\n\n" + t("stockQ"), "stockYes", "stop", save)) { say("otherStay"); return; }
+      progress(0, "start"); await up.install(selected.image, selected.product, installStep); ok = true;
+    }
+  } catch (e) { failWith(e); }
+  finally { c?.link.close(); busy(false); if (ok) say("doneStock", "", "good"); look(); }
+});
+</script>
+</body>
+</html>
