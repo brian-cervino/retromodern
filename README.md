@@ -3,6 +3,7 @@
 </p>
 
 <h3 align="center">
+  <a href="https://brian-cervino.github.io/retromodern/#video">Watch it</a> ·
   <a href="https://brian-cervino.github.io/retromodern/#listen">Hear it</a> ·
   <a href="https://brian-cervino.github.io/retromodern/webapp/emu/">Play it in your browser</a> ·
   <a href="https://brian-cervino.github.io/retromodern/webapp/installer/">Install it</a> ·
@@ -15,6 +16,12 @@
 RetroModern turns your M-VAVE FM-1 into a small studio for warm, handmade electronic songs. Write them, play them live, and use RetroFi effects to make any track sound like worn tape, a dusty record or a skipping CD.
 
 It's free and open source. You install it from your browser, and you can go back to M-VAVE's own firmware whenever you like.
+
+## Watch a song come together
+
+<p align="center">
+  <a href="https://brian-cervino.github.io/retromodern/#video"><img src="docs/retromodern/overview-play.jpg" alt="Play the RetroModern overview video, 71 seconds" width="100%"></a>
+</p>
 
 ## Make a whole song on your FM-1
 

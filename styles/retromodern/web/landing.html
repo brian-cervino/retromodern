@@ -59,6 +59,8 @@ section>.wrap{display:grid;gap:34px}
 .head p{font-size:19.5px;line-height:1.5;max-width:58ch}
 h3{font-size:23px;font-weight:700;letter-spacing:-.012em}
 
+video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#000;border-radius:14px;box-shadow:0 0 0 1px var(--line)}
+
 /* RetroFi: one flat field, the effect in hand on the left, all sixteen on the right */
 .fi{background:var(--tomato);color:var(--dark);border-radius:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);overflow:hidden}
 .now{padding:34px;display:grid;grid-template-rows:1fr auto;gap:28px;min-height:430px}
@@ -161,6 +163,12 @@ footer p{max-width:84ch}
 </div>
 
 <main>
+<section id="video"><div class="wrap">
+  <div class="head"><h2>Watch a song come together</h2>
+    <p>See a few chords grow into a finished song in just over a minute.</p></div>
+  <video id="film" controls playsinline preload="metadata" width="1920" height="1080" poster="media/overview.jpg" aria-label="Overview video of RetroModern, 71 seconds: a song is written, arranged and played live. The words are on screen, with music and no speech."><source src="media/overview.mp4" type="video/mp4"></video>
+</div></section>
+
 <section id="retrofi"><div class="wrap">
   <div class="head"><h2>Wear it in with RetroFi</h2>
     <p>Turn one knob and your song sounds like it was found on an old tape. Choose from 16 effects, and give each of your four tracks its own.</p></div>
@@ -276,6 +284,9 @@ function sound(){
 FX.forEach(([n],i)=>{const b=el('button',{type:'button'},n);$('fx').append(b);b.onclick=()=>{if(run&&fx===i+1)return halt();fx=i+1;sound()}});
 $('fxplay').onclick=()=>run?halt():sound();paint();
 addEventListener('pagehide',halt);
+
+/* ---- the video: it stops the other sounds, and they stop it */
+{const v=$('film'),off=()=>v.pause();v.onplay=()=>{if(stopNow!==off){halt();stopNow=off}};v.onpause=()=>{if(stopNow===off)stopNow=null}}
 
 /* ---- the lanes: in from the left under the words, up beside the screen, out over it. On a phone: in from the left, round, and down beside the screen */
 const COL=['#f0592f','#fbf0dc','#4fc0b2','#f5b338','#f0592f'],DK='#120c08';

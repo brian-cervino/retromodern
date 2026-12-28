@@ -12,7 +12,7 @@
   "source_url": "https://github.com/brian-cervino/retromodern",
   "source_label": "github.com/brian-cervino/retromodern",
   "media": "docs/retromodern",
-  "bar": ["listen", "Listen"],
+  "bar": ["video", "Watch"],
   "after_href": "../../guide/#start",
   "after_text": "afterGo",
   "social": {
