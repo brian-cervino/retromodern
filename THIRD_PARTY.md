@@ -8,6 +8,7 @@ RetroModern is built on [Hyperlands](https://github.com/brian-cervino/hyperlands
 | --- | --- | --- | --- | --- |
 | PROPHET | [Guru-600](https://github.com/MarcGoudy/guru-600) | Marc Massé | GPL-3.0 | `firmware/src/eng_p600.c` |
 | JUNO | [FM-106](https://github.com/PatttF/fm-106) | PatttF | GPL-3.0 | `firmware/src/fm106/`, `eng_juno.c` |
+| SUPERSAW | [M-vance / JT-80x0](https://github.com/bk40-home/M-vance) | bk40-home | GPL-3.0 | `firmware/src/eng_jp.c` |
 | FMINI | [FMini-1](https://github.com/ruppert/fmini-1) | ruppert | GPL-3.0 | `firmware/src/eng_fmini.c`, `fmini/` |
 | OBERVAVE | [OberVave](https://github.com/zvenson/obervave) | zvenson | GPL-3.0 | `firmware/src/eng_obv.c` |
 | ETHER | [Ether 1.9](https://github.com/lelacnoir-lab/Ether-FM1), its STRINGS engine | 3dSam (Clipper) | GPL-3.0 | `styles/retromodern/eng_strings.c` |
@@ -20,7 +21,7 @@ TAPES and PIANO are RetroModern's own engines (GPL-3.0).
 
 ## Sounds
 
-RetroModern's 210 sounds are in `styles/retromodern/library.py`. Many of the PROPHET, JUNO, FMINI and OBERVAVE sounds started from those projects' factory sounds and were changed. The others are RetroModern's own.
+RetroModern's 235 sounds are in `styles/retromodern/library.py`. Many of the PROPHET, JUNO, SUPERSAW, FMINI and OBERVAVE sounds started from those projects' factory sounds and were changed. The others are RetroModern's own.
 
 ## Recordings that TAPES and PIANO were modeled on
 
@@ -41,7 +42,6 @@ These are part of the source shared with Hyperlands and Felucca. RetroModern's f
 
 | What | From | Author | License | Files |
 | --- | --- | --- | --- | --- |
-| SUPERSAW | [M-vance / JT-80x0](https://github.com/bk40-home/M-vance) | bk40-home | GPL-3.0 | `firmware/src/eng_jp.c` |
 | MONO | [MONODRONE](https://github.com/monoeater/FM-1_Monodrone) | Michael (monoeater) | MPL-2.0 | `firmware/src/monodrone/`, `eng_mono.c` (GPL-3.0) |
 | DRONE, ENSEMB | [Caravel](https://github.com/bonszaimusic/caravel) | bonszaimusic | GPL-3.0 | `firmware/src/caravel/`, `eng_caravel.c` |
 

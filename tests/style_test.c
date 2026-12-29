@@ -38,6 +38,11 @@ int main(int argc, char **argv)
     FILE *f;
     uint32_t r, i, j, loud = 0;
     static const struct { uint8_t kit; const char *snd, *lb; } COST[] = {STYLE_COST_TEST};
+    if (getenv("LIST")) {                                  /* PRESETS as the firmware has it: bank, engine, place, name (style_places.py) */
+        for (i = 0; i < OW_NLIST; i++)
+            printf("%s\t%u\t%u\t%s\n", OW_CAT[OW_LIST[i][0]], OW_LIST[i][1], OW_LIST[i][2], ENGINES[OW_LIST[i][1] % NENGINES]->presets[OW_LIST[i][2]].name);
+        return 0;
+    }
     for (r = 0; r < NGRIDS; r++) {
         int k = kit_at(OW_RHY[r].kit), in = 0;
         need(k >= 0, "STYLE_PATTERN_KITS: no such kit", OW_RHY[r].kit);

@@ -17,9 +17,9 @@
   "after_text": "afterGo",
   "social": {
     "": ["{{name}}: indietronica and glitch pop for the M-VAVE FM-1",
-         "Free firmware for warm, handmade electronic songs, with 210 sounds, 13 drum kits and 16 RetroFi effects. Hear it, then install it from your browser."],
+         "Free firmware for warm, handmade electronic songs, with 235 sounds, 13 drum kits and 16 RetroFi effects. Hear it, then install it from your browser."],
     "webapp/installer/": ["Install {{name}} on your FM-1",
-                          "Get 210 sounds, 13 drum kits and 16 RetroFi effects. Install from Chrome or Edge for free, and go back to M-VAVE's firmware whenever you like."],
+                          "Get 235 sounds, 13 drum kits and 16 RetroFi effects. Install from Chrome or Edge for free, and go back to M-VAVE's firmware whenever you like."],
     "webapp/emu/": ["Play {{name}} in your browser",
                     "The same firmware the FM-1 runs, with its sounds, sequencer, songs and visuals. No FM-1 needed."],
     "guide/": ["{{name}} manual",

@@ -1,3 +1,13 @@
+# RetroModern 1.1
+
+- Go bigger. There are 25 new sounds for dance tracks and remixes. Find Super Saw leads like FAR LIGHTS and HANDS UP in HOOKS, and wide pads like DAYBREAK and RUNNING LIGHTS in PADS. That makes 235 sounds.
+- Move the Super Saws. On LFO, choose SPREAD, 1/2 MIX or RESO to widen the sound, blend its two oscillators or sharpen its filter as it plays.
+- See who's playing in each part of your song. In ARRANGE, every row shows its four tracks. A light box plays and a red one is muted.
+- Change your mind about an arrangement. Upper key 2 deletes a row, and you can keep pressing it until they're all gone. When you remove a section, its rows go too. Before, they stayed behind and kept playing.
+- Reuse a bar in the web sequencer. Click a bar's number, copy it, and paste it anywhere in the song.
+
+Your songs and saved sounds stay as they are when you update from 1.0.
+
 # RetroModern 1.0
 
 The first release.

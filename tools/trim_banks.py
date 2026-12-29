@@ -163,19 +163,20 @@ def trim():
     picks = {k: [] for k in BANKS}
     index = {}
     cav = {"DR": [0] * 16, "EN": [0] * 14, "F6": [0] * NF6, "MD": [0] * NMD, "OB": [0] * NOB}
-    for cat, sounds in LIBRARY:
-        for s in sounds:
-            e, i, name = s[:3]
-            if e in getattr(_own, "ENGINES", {}):          # a style's own engine: kept whole, by place
-                continue
-            if e in cav:                                   # (Caravel's: whole banks, only their levels here)
-                cav[e][i] = max(-24, min(9, round(G.get(name, 0) + (s[3].get("db", 0) if len(s) > 3 else 0))))
-                if e in TONE:
-                    TONE[e][i] = tone3(e, cat, name)
-                continue
-            opt = s[3] if len(s) > 3 else {}
-            index[(e, i, name)] = len(picks[e])
-            picks[e].append((i, name, cat, opt))
+    # (a sound marked "late" was added once songs existed: whatever its bank, its place comes after all the others')
+    late = lambda s: bool(len(s) > 3 and s[3].get("late"))
+    for cat, s in sorted(((cat, s) for cat, sounds in LIBRARY for s in sounds), key=lambda x: late(x[1])):
+        e, i, name = s[:3]
+        if e in getattr(_own, "ENGINES", {}):          # a style's own engine: kept whole, by place
+            continue
+        if e in cav:                                   # (Caravel's: whole banks, only their levels here)
+            cav[e][i] = max(-24, min(9, round(G.get(name, 0) + (s[3].get("db", 0) if len(s) > 3 else 0))))
+            if e in TONE:
+                TONE[e][i] = tone3(e, cat, name)
+            continue
+        opt = s[3] if len(s) > 3 else {}
+        index[(e, i, name)] = len(picks[e])
+        picks[e].append((i, name, cat, opt))
     for e, (src, parr, xarr, ndef, out, pre) in BANKS.items():
         text = open(os.path.join(SRC, src)).read()
         P, X = entries(text, parr), entries(text, xarr)

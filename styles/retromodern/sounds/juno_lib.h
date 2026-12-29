@@ -26,8 +26,10 @@ static const preset_t JUNO_PRESETS[] = {
     {"MELODICA", {1, 76, 0, 0, 64, 0, 20, 2}, {8, 60, 116, 12}, 0, 0, {1, 1, 35, 41}, 0},   /* TOYS: factory 98 */
     {"CELESTE", {1, 0, 0, 0, 46, 14, 46, 0}, {0, 44, 0, 81}, 0, 0, {1, 25, 21, 49}, 0},   /* BELLS: factory 13 */
     {"CHOPPED PAD", {0, 23, 30, 0, 86, 6, 10, 0}, {10, 70, 110, 40}, 0, 0, {1, 51, 31, 37}, 0},   /* GLITCH: factory 54 */
+    {"JUNO RUSH", {2, 52, 22, 0, 108, 10, 44, 1}, {0, 76, 88, 40}, 0, 0, {9, 111, 31, 41}, 0},   /* HOOKS: factory 35 */
+    {"HIGH TIDE", {2, 60, 18, 0, 104, 8, 30, 1}, {48, 96, 112, 76}, 0, 0, {1, 111, 17, 61}, 0},   /* PADS: factory 4 */
 };
-#define JUNO_NLIB 21u
+#define JUNO_NLIB 23u
 
 static const juno_ext_t JUNO_EXT[] = {
     {60, 0, 0, 1, 43, 0, 0, 0, 0, 0},
@@ -51,8 +53,10 @@ static const juno_ext_t JUNO_EXT[] = {
     {98, 0, 0, 0, 90, 80, 0, 2, 0, 0},
     {38, 0, 0, 2, 80, 0, 0, 0, 0, 0},
     {127, 0, 0, 0, 60, 0, 1, 0, 0, 0},
+    {90, 0, 0, 2, 60, 0, 0, 0, 0, 0},
+    {80, 0, 0, 1, 44, 0, 0, 0, 30, 0},
 };
 /* each program's level in the library's balance, dB (P_SGAIN: tools/level_library.py) */
-static const int8_t JUNO_LIBGAIN[JUNO_NLIB] = {7, 7, 5, -2, 6, 2, -6, 2, 4, -2, -4, 0, -4, 4, -1, 6, 4, 4, 7, 2, 9};
+static const int8_t JUNO_LIBGAIN[JUNO_NLIB] = {7, 7, 5, -2, 6, 2, -6, 2, 4, -2, -4, 0, -4, 4, -1, 6, 4, 4, 7, 2, 9, -5, -5};
 /* each program's stereo spread, 0..127 (P_SPRD: the bigger tone's, by category) */
-static const uint8_t JUNO_LIBSPRD[JUNO_NLIB] = {0, 0, 40, 70, 60, 80, 90, 70, 70, 110, 110, 80, 90, 90, 50, 40, 40, 20, 20, 50, 70};
+static const uint8_t JUNO_LIBSPRD[JUNO_NLIB] = {0, 0, 40, 70, 60, 80, 90, 70, 70, 110, 110, 80, 90, 90, 50, 40, 40, 20, 20, 50, 70, 100, 120};

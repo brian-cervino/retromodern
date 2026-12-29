@@ -26,7 +26,7 @@ sys.path.insert(0, str(ST))
 import kits as K        # noqa: E402
 import library as L     # noqa: E402
 
-VERSION, DATE = "1.0", "December 28, 2026"
+VERSION, DATE = "1.1", "December 29, 2026"
 TOMATO, MARI, TEAL, CREAM, LILAC, SALMON, DARK = "#f0592f", "#f5b338", "#4fc0b2", "#fbf0dc", "#c3a9dc", "#f6a58c", "#120c08"
 # the screens the page uses -> what screens.sh called them
 SHOTS = {"lanes": "v6/home", "pivot": "v9/home", "dots": "v16/home", "arcs": "v24/home", "fold": "v25/home", "tracks": "v15/home",
@@ -50,8 +50,8 @@ def numbers(name):
 
 
 BANKS = {"ELECTRO": "Synth basses for tight, sequenced lines", "ROUND": "Upright, felt and picked basses that sound played by hand",
-         "FUZZ": "Deep subs and basses through a broken amp", "HOOKS": "Clear leads for your main melody", "GLIDE": "Leads that slide from note to note",
-         "PLUCKS": "Short notes for riffs and arpeggios", "CHORDS": "Synth chords and stabs", "PADS": "Slow, warm sounds to hold behind a song",
+         "FUZZ": "Deep subs and basses through a broken amp", "HOOKS": "Clear leads for your main melody, and big ones for dance tracks", "GLIDE": "Leads that slide from note to note",
+         "PLUCKS": "Short notes for riffs and arpeggios", "CHORDS": "Synth chords and stabs", "PADS": "Slow sounds to hold behind a song, from warm to huge",
          "STRINGS": "String machines, full ensembles and soft brass", "TAPES": "Flutes, strings, cellos, horns and a choir, all off tape",
          "ORGANS": "Drawbar, combo, church and pump organs", "PIANOS": "Grand, upright, felt and electric pianos, harpsichord, clavinet",
          "TOYS": "Toy pianos, pocket keyboards, a recorder and a melodica", "BELLS": "Vibes, celeste, glockenspiel and music boxes", "GLITCH": "Blips, skips and crushed toys for rhythm and detail",

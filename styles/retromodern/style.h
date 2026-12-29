@@ -50,8 +50,8 @@
     case 2u: return 55u; case 3u: return 35u; case 5u: return 65u; case 7u: return 42u;   /* (measured on the FM-1, build 0.7; 2 3 5 7: PHASE LOFI VOICE WHEEL, a little over) */
 #define STYLE_ENGINES_PRESET(e, p, pi) rm_preset(e, p, pi)
 
-/* which of the core's engines it plays: Felucca's small PHASE, LOFI, VOICE and WHEEL are back (kept.c), SUPERSAW (17) and MONO (19)
- * are out: none of RetroModern's sounds needs them, and their room goes to its own engines */
+/* which of the core's engines it plays: Felucca's small PHASE, LOFI, VOICE and WHEEL are back (kept.c); MONO (19) is out:
+ * none of RetroModern's sounds needs it, and its room goes to its own engines. SUPERSAW (17) since 1.1: memory.json makes the room */
 #define STYLE_P600_QUIET 3       /* PROPHET's circuit hiss 18 dB lower: on bright sounds WIDTH spread it to the sides (Dec 22) */
 #define STYLE_KEEP_ENGINES (1u << 2 | 1u << 3 | 1u << 5 | 1u << 7)
 #define STYLE_KEPT_SRC "../../styles/retromodern/kept.c"
@@ -68,12 +68,14 @@
     {23u, MD_E1 + 3, 0}, {23u, MD_E1 + 4, 0}, {23u, MD_E1 + 6, 0}, {23u, MD_E1 + 7, 0}, /* SHINE: VIOLIN BRASS ENSEMBLE PHASER */
 #define STYLE_LR_AT              /* (1 KB from the pool to main memory: each keeps just over what the build asks for) */
 #define STYLE_NO_FILTER (1u << 3 | 1u << 7 | 1u << 24)
-#define STYLE_DROP_ENGINES (1u << 17 | 1u << 19)
+#define STYLE_DROP_ENGINES (1u << 19)
 #define STYLE_VOICE_LEVEL 40                       /* VOICE under its limiter (page 1: "very distorted") */
 #define STYLE_FM6_BANK "../../styles/retromodern/sounds/fm6_bank.h"   /* FM6's patches: library.py FM6_PATCHES */
 
 /* its sounds (library.py; made by STYLE=retromodern python3 tools/trim_banks.py and tools/gen_obv_lib.py) */
 #undef STYLE_LIB_P600
+#undef STYLE_LIB_JP
+#define STYLE_LIB_JP "../../styles/retromodern/sounds/jp_lib.h"
 #undef STYLE_LIB_JUNO
 #undef STYLE_LIB_FMINI
 #undef STYLE_LIB_OBV

@@ -1,6 +1,6 @@
 const TEXT = {
   ja: {
-    lede: "210 の音色と 13 のドラムキットで曲を作り、RetroFi エフェクトで古いテープやレコードのような音にできます。無料で、いつでも M‑VAVE のファームウェアに戻せます。",
+    lede: "235 の音色と 13 のドラムキットで曲を作り、RetroFi エフェクトで古いテープやレコードのような音にできます。無料で、いつでも M‑VAVE のファームウェアに戻せます。",
     helpT: "困ったとき",
     n3b: "スライダーを動かすと、ソングの再生中でも FM‑1 の音がその場で変わります。",
     n3: "自分の音を作る",
@@ -107,7 +107,7 @@ const TEXT = {
     doneStock: "FM‑1 は M‑VAVE の公式ファームウェアで動いています。",
   },
   en: {
-    lede: "Get 210 sounds and 13 drum kits for your songs, and use RetroFi effects to make them sound like worn tape or a dusty record. It's free, and you can go back to M‑VAVE's firmware whenever you like.",
+    lede: "Get 235 sounds and 13 drum kits for your songs, and use RetroFi effects to make them sound like worn tape or a dusty record. It's free, and you can go back to M‑VAVE's firmware whenever you like.",
     helpT: "Get help",
     n3b: "Move a slider and hear the change on your FM‑1, even while a song plays.",
     n3: "Make a sound your own",

@@ -100,42 +100,49 @@ static __attribute__((noinline)) void kv_strike(kv_voice_t *v, uint32_t kit, uin
     d = kv_def(v->kit, v->drum);
     v->live = 1;
     v->n = 0;
-    for (i = 0; i < d->nl; i++) {
+    for (i = 0; i < KV_DL[d->l].nl; i++) {
         const kv_layer_t *L = &KV_LAYER[d->layer + i];
+        const kv_la_t *A = &KV_LA[L->a];                /* (its shared rows: gen_kv_tables.py) */
+        const kv_lb_t *B = &KV_LB[L->b];
+        const kv_lc_t *C = &KV_LC[L->c];
+        const kv_ld_t *D = &KV_LD[L->d];
         const kv_rare_t *X = &KV_RARE[L->x];
+        const kv_rp_t *Xp = &KV_RP[X->p];
+        const kv_rq_t *Xq = &KV_RQ[X->q];
+        const kv_rs_t *Xs = &KV_RS[X->s];
         kv_lstate_t *s = &v->l[i];
-        s->rng = L->seed;
-        s->rng2 = X->seed2;
-        if (L->stn) {                                    /* (a stutter keeps its times; its source: its first gate) */
-            s->n = X->stgate;
-            s->nout = KV_U[L->nout];
+        s->rng = B->seed;
+        s->rng2 = Xs->seed2;
+        if (C->stn) {                                    /* (a stutter keeps its times; its source: its first gate) */
+            s->n = Xs->stgate;
+            s->nout = KV_U[D->nout];
         } else {
-            s->n = kv_tau(KV_U[L->n], rate);
-            s->nout = kv_tau(KV_U[L->nout], rate);
+            s->n = kv_tau(KV_U[D->n], rate);
+            s->nout = kv_tau(KV_U[D->nout], rate);
         }
         if (s->nout > v->n)
             v->n = s->nout;
         s->et.q = s->esw.q = s->en.q = s->ep.q = s->etl.q = 1 << 30;
-        s->kt = kv_kb(kv_tau(KV_U[L->tau_t], rate));
-        s->ksw = kv_kb(KV_U[L->tau_sw]);                 /* (the sweep: not stretched) */
-        s->kn = kv_kb(kv_tau(KV_U[L->tau_n], rate));
+        s->kt = kv_kb(kv_tau(KV_U[C->tau_t], rate));
+        s->ksw = kv_kb(KV_U[C->tau_sw]);                 /* (the sweep: not stretched) */
+        s->kn = kv_kb(kv_tau(KV_U[B->tau_n], rate));
         s->kp = kv_kb(kv_tau(KV_U[L->tau_p], rate));
-        s->ktl = kv_kb(kv_tau(X->tau_tail, rate));
-        if (L->osc == 4)
-            for (j = 0; j < L->np; j++) {
-                s->p.ph[j] = KV_U[L->poff + j];         /* (sin(2 pi f t + its offset)) */
+        s->ktl = kv_kb(kv_tau(Xs->tau_tail, rate));
+        if (B->osc == 4)
+            for (j = 0; j < A->np; j++) {
+                s->p.ph[j] = KV_U[A->poff + j];         /* (sin(2 pi f t + its offset)) */
                 s->p.pe[j].q = 1 << 30;
                 s->p.kpe[j] = kv_kb(kv_tau(KV_U[L->ptau + j], rate));
             }
-        s->rsw = X->swell ? (int32_t)(65536u / X->swell) : 0;
-        s->rramp = X->ramp ? (int32_t)(655360u / (X->ramp * 10u - 6u)) : 0;   /* (176.4 samples: 4 ms) */
-        s->rgf = X->gfade ? (int32_t)(65536u / X->gfade) : 0;
-        s->ratt = X->att ? (int32_t)(X->att >= 4096u ? (1u << 20) / X->att : 65536u / X->att) : 0;
-        s->pad = X->att >= 4096u ? 8u : 4u;              /* (Hyperlands, Dec 15: a rise over ~0.1 s in Q20, else 1 / its
+        s->rsw = Xp->swell ? (int32_t)(65536u / Xp->swell) : 0;
+        s->rramp = Xs->ramp ? (int32_t)(655360u / (Xs->ramp * 10u - 6u)) : 0;   /* (176.4 samples: 4 ms) */
+        s->rgf = Xp->gfade ? (int32_t)(65536u / Xp->gfade) : 0;
+        s->ratt = Xq->att ? (int32_t)(Xq->att >= 4096u ? (1u << 20) / Xq->att : 65536u / Xq->att) : 0;
+        s->pad = Xq->att >= 4096u ? 8u : 4u;              /* (Hyperlands, Dec 15: a rise over ~0.1 s in Q20, else 1 / its
                                                           * length lost up to half and the sound jumped at its end; the
                                                           * shorter ones as before, bit for bit) */
     }
-    v->fade = (uint16_t)(v->n < d->fade ? v->n : d->fade);
+    v->fade = (uint16_t)(v->n < KV_DN[d->n].fade ? v->n : KV_DN[d->n].fade);
     v->rfade = v->fade ? (int32_t)(65536u / v->fade) : 0;
 }
 
@@ -173,24 +180,30 @@ static inline int32_t kv_svf(const kv_filt_t *f, int32_t in, int32_t *st)
 /* the source of layer L (its oscillator, noise, filters, envelopes, drive, crush) for m samples from i0 into y, Q14 */
 static void kv_source(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint32_t m, int32_t *y)
 {
+    const kv_la_t *A = &KV_LA[L->a];
+    const kv_lb_t *B = &KV_LB[L->b];
+    const kv_lc_t *C = &KV_LC[L->c];
     const kv_rare_t *X = &KV_RARE[L->x];                 /* (the settings few layers have) */
+    const kv_rp_t *Xp = &KV_RP[X->p];
+    const kv_rq_t *Xq = &KV_RQ[X->q];
+    const kv_rs_t *Xs = &KV_RS[X->s];
     int32_t t[CTL], wf[CTL];
     uint32_t k, j, hasn;
-    int gone = L->osc && L->osc != 5u && KV_U[L->tau_t] && s->et.a < KV_GONE && s->et.d <= 0;   /* (Dec 9: the tone faded under
+    int gone = B->osc && B->osc != 5u && KV_U[C->tau_t] && s->et.a < KV_GONE && s->et.d <= 0;   /* (Dec 9: the tone faded under
                                                          * -60 dB: its oscillators not run any more) */
     if (gone) {
         for (k = 0; k < m; k++)
             t[k] = 0;
         s->et.a += s->et.d * (int32_t)m;
     } else
-    switch (L->osc) {
+    switch (B->osc) {
     case 1: {                                            /* the swept sine (square): the pitch, then the wave */
         uint32_t ph = s->ph[0], p0 = s->pinc[0], p1 = s->pinc[1];
-        int32_t e = s->esw.a, de = s->esw.d, g = L->g[0];
+        int32_t e = s->esw.a, de = s->esw.d, g = A->g[0];
         for (k = 0; k < m; k++) {
             ph += p0 + (uint32_t)mulq16((int32_t)p1, (uint32_t)(e >> 4));
             e += de;
-            t[k] = L->sq ? (ph < 0x80000000u ? g << 2 : -(g << 2)) : ((L->drive ? KV_SIN(ph) : sine_i(ph)) * g) >> 13;
+            t[k] = A->sq ? (ph < 0x80000000u ? g << 2 : -(g << 2)) : ((A->drive ? KV_SIN(ph) : sine_i(ph)) * g) >> 13;
         }
         s->ph[0] = ph;
         s->esw.a = e;
@@ -198,8 +211,8 @@ static void kv_source(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint32_t
     }
     case 2: {                                            /* one or two sines at t, from phase 0 */
         uint32_t a = s->ph[0], b = s->ph[1], pa = s->pinc[0], pb = s->pinc[1];
-        int32_t ga = L->g[0], gb = L->g[1];
-        if (L->drive)                                    /* (driven: the plain lookup, as KV_SIN) */
+        int32_t ga = A->g[0], gb = A->g[1];
+        if (A->drive)                                    /* (driven: the plain lookup, as KV_SIN) */
             for (k = 0; k < m; k++) {
                 t[k] = (KV_SIN(a) * ga + (gb ? KV_SIN(b) * gb : 0)) >> 13;
                 a += pa;
@@ -218,7 +231,7 @@ static void kv_source(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint32_t
     case 3: {                                            /* six squares: + while sin >= 0 (a phase's top bit clear) */
         uint32_t p0 = s->ph[0], p1 = s->ph[1], p2 = s->ph[2], p3 = s->ph[3], p4 = s->ph[4], p5 = s->ph[5];
         uint32_t i0c = s->pinc[0], i1 = s->pinc[1], i2 = s->pinc[2], i3 = s->pinc[3], i4 = s->pinc[4], i5 = s->pinc[5];
-        int32_t g = L->g[0];
+        int32_t g = A->g[0];
         for (k = 0; k < m; k++) {
             int32_t c = 3 - (int32_t)((p0 >> 31) + (p1 >> 31) + (p2 >> 31) + (p3 >> 31) + (p4 >> 31) + (p5 >> 31));
             t[k] = c * 2 * g;                            /* (6 - 2 x the negatives) x g, as six +-g */
@@ -230,14 +243,14 @@ static void kv_source(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint32_t
     case 4:                                              /* partials, each at its level under its exponential */
         for (k = 0; k < m; k++)
             t[k] = 0;
-        for (j = 0; j < L->np; j++) {
+        for (j = 0; j < A->np; j++) {
             uint32_t ph = s->p.ph[j], pi = s->pinc[j];
             int32_t e = s->p.pe[j].a, de = s->p.pe[j].d, a = KV_PA[L->pa + j];
-            if (j == 0 && L->psw) {                      /* swept: sin(2 pi f(t) t), f(t) = f + (f0 - f) e(t), as kits.js */
+            if (j == 0 && C->psw) {                      /* swept: sin(2 pi f(t) t), f(t) = f + (f0 - f) e(t), as kits.js */
                 int32_t es = s->esw.a, des = s->esw.d;
                 for (k = 0; k < m; k++) {
                     uint32_t fi = pi + (uint32_t)mulq16((int32_t)s->pspan, (uint32_t)(es >> 4));
-                    t[k] += (((KV_SIN(fi * (i0 + k) + KV_U[L->poff]) * a) >> 13) * (e >> 6)) >> 14;
+                    t[k] += (((KV_SIN(fi * (i0 + k) + KV_U[A->poff]) * a) >> 13) * (e >> 6)) >> 14;
                     es += des;
                     e += de;
                 }
@@ -270,9 +283,9 @@ static void kv_source(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint32_t
                     s->sc.winc[j] = s->pinc[j] + (uint32_t)(f < 0 ? -mulq16((int32_t)s->pinc[j], (uint32_t)-f)
                                                                   : mulq16((int32_t)s->pinc[j], (uint32_t)f));
             }
-            for (j = 0; j < (uint32_t)L->g[1]; j++)
-                v += KV_SIN(s->sc.winc[j] * i + KV_U[L->poff + j]);
-            t[k] = (v * L->g[0]) >> 13;
+            for (j = 0; j < (uint32_t)A->g[1]; j++)
+                v += KV_SIN(s->sc.winc[j] * i + KV_U[A->poff + j]);
+            t[k] = (v * A->g[0]) >> 13;
             aw = s->sc.w < 0 ? -s->sc.w : s->sc.w;
             wf[k] = 9011 + ((aw * 14746) >> 16);         /* .55 + .45 |w| 2, Q14 */
         }
@@ -282,7 +295,7 @@ static void kv_source(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint32_t
             t[k] = 0;
         break;
     }
-    if (L->osc && KV_U[L->tau_t] && !gone) {             /* the tone's exponential (Q20 -> Q14) */
+    if (B->osc && KV_U[C->tau_t] && !gone) {             /* the tone's exponential (Q20 -> Q14) */
         int32_t e = s->et.a, de = s->et.d;
         for (k = 0; k < m; k++) {
             t[k] = (t[k] * (e >> 6)) >> 14;
@@ -290,18 +303,18 @@ static void kv_source(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint32_t
         }
         s->et.a = e;
     }
-    if (X->swell && i0 < X->swell)
-        for (k = 0; k < m && i0 + k < X->swell; k++)
+    if (Xp->swell && i0 < Xp->swell)
+        for (k = 0; k < m && i0 + k < Xp->swell; k++)
             t[k] = (t[k] * (((int32_t)(i0 + k) * s->rsw) >> 4)) >> 12;
-    hasn = L->nenv && (L->nenv != 3 || i0 < X->ramp);
-    if (hasn && L->nenv == 2 && s->en.a < KV_GONE && s->en.d <= 0) {   /* (Dec 9) the noise faded under -60 dB: its
+    hasn = B->nenv && (B->nenv != 3 || i0 < Xs->ramp);
+    if (hasn && B->nenv == 2 && s->en.a < KV_GONE && s->en.d <= 0) {   /* (Dec 9) the noise faded under -60 dB: its
                                                          * generator and bands (the cymbal's) not run any more */
         s->en.a += s->en.d * (int32_t)m;
         hasn = 0;
     }
-    if (hasn && L->nenv == 4) {                          /* the crackle: a spark when the walk's die says so */
+    if (hasn && B->nenv == 4) {                          /* the crackle: a spark when the walk's die says so */
         uint32_t r = s->rng;
-        int32_t e = s->en.a, de = s->en.d, dens = (int32_t)X->dens;
+        int32_t e = s->en.a, de = s->en.d, dens = (int32_t)Xp->dens;
         for (k = 0; k < m; k++) {
             uint32_t thr = (uint32_t)mulq16(dens, (uint32_t)(e >> 4));
             e += de;
@@ -315,8 +328,8 @@ static void kv_source(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint32_t
         s->rng = r;
         s->en.a = e;
     } else if (hasn) {                                   /* kits.js's LCG: s / 2^31 - 1, at its level */
-        uint32_t r = s->rng, mm = L->nenv == 3 && X->ramp - i0 < m ? X->ramp - i0 : m;
-        int32_t ng = L->ng;
+        uint32_t r = s->rng, mm = B->nenv == 3 && Xs->ramp - i0 < m ? Xs->ramp - i0 : m;
+        int32_t ng = C->ng;
         for (k = 0; k < mm; k++) {
             r = r * 1664525u + 1013904223u;
             y[k] = (((int32_t)(r - 0x80000000u) >> 17) * ng) >> 12;
@@ -324,38 +337,38 @@ static void kv_source(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint32_t
         for (; k < m; k++)
             y[k] = 0;
         s->rng = r;
-        if (L->nbank) {                                  /* the cymbal: the noise through a bank of bands, summed */
+        if (C->nbank) {                                  /* the cymbal: the noise through a bank of bands, summed */
             uint32_t b;
             for (k = 0; k < m; k++) {
                 int32_t in = y[k], sum = 0;
-                for (b = 0; b < L->nbank; b++)
-                    sum += kv_svf(&KV_FILT[X->fb[b]], in, s->bs[b]);
+                for (b = 0; b < C->nbank; b++)
+                    sum += kv_svf(&KV_FILT[Xq->fb[b]], in, s->bs[b]);
                 y[k] = sum;
             }
         }
-        if (L->nenv == 2) {                              /* .. under its exponential */
+        if (B->nenv == 2) {                              /* .. under its exponential */
             int32_t e = s->en.a, de = s->en.d;
             for (k = 0; k < m; k++) {
                 y[k] = (y[k] * (e >> 6)) >> 14;
                 e += de;
             }
             s->en.a = e;
-        } else if (L->nenv == 3)                         /* .. the click: 1 - t / 4 ms (176.4 samples) */
+        } else if (B->nenv == 3)                         /* .. the click: 1 - t / 4 ms (176.4 samples) */
             for (k = 0; k < mm; k++)
                 y[k] = (y[k] * (65536 - (int32_t)(i0 + k) * s->rramp)) >> 16;
     } else
         for (k = 0; k < m; k++)
             y[k] = 0;
-    if (L->imp && i0 < 3u) {                             /* the click's impulses: 1, -0.8, 0.5 */
+    if (A->imp && i0 < 3u) {                             /* the click's impulses: 1, -0.8, 0.5 */
         static const int16_t IMP[3] = {16384, -13107, 8192};
         for (k = 0; k < m && i0 + k < 3u; k++)
             y[k] += IMP[i0 + k];
     }
-    if (L->fall)
+    if (A->fall)
         for (k = 0; k < m; k++)
             y[k] += t[k];
-    for (j = 0; j < L->nf; j++) {                        /* the filters, a loop each */
-        const kv_filt_t *f = &KV_FILT[L->f[j]];
+    for (j = 0; j < C->nf; j++) {                        /* the filters, a loop each */
+        const kv_filt_t *f = &KV_FILT[j ? B->f1 : L->f0];
         int32_t a1 = f->a1, a2 = f->a2, a3 = f->a3, kk = f->k, s0 = s->fs[j][0], s1 = s->fs[j][1];
         uint32_t kind = f->kind;
 #define KV_FRUN(OUT) for (k = 0; k < m; k++) { \
@@ -373,7 +386,7 @@ static void kv_source(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint32_t
         s->fs[j][0] = s0;
         s->fs[j][1] = s1;
     }
-    switch (L->post) {
+    switch (B->post) {
     case 1: {                                            /* an exponential */
         int32_t e = s->ep.a, de = s->ep.d;
         for (k = 0; k < m; k++) {
@@ -384,15 +397,15 @@ static void kv_source(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint32_t
         break;
     }
     case 2: {                                            /* the snare's gate: at least .55 until it, then a 12 ms fade */
-        int32_t e = s->ep.a, de = s->ep.d, gl = X->glvl >> 1;
+        int32_t e = s->ep.a, de = s->ep.d, gl = Xp->glvl >> 1;
         for (k = 0; k < m; k++) {
             uint32_t i = i0 + k;
             int32_t g = e >> 6;
             e += de;
-            if (i < X->gate)
+            if (i < Xp->gate)
                 g = g > gl ? g : gl;
-            else if (i < (uint32_t)X->gate + X->gfade)
-                g = gl - ((gl * (((int32_t)(i - X->gate) * s->rgf) >> 4)) >> 12);
+            else if (i < (uint32_t)Xp->gate + Xp->gfade)
+                g = gl - ((gl * (((int32_t)(i - Xp->gate) * s->rgf) >> 4)) >> 12);
             else
                 g = 0;
             y[k] = (y[k] * g) >> 14;
@@ -401,21 +414,21 @@ static void kv_source(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint32_t
         break;
     }
     case 3: {                                            /* the clap: its bursts (restarted at each), then the tail */
-        int32_t eb = s->eb, gl = X->glvl >> 1, tl = X->tlvl >> 1, et = s->etl.a, det = s->etl.d;
+        int32_t eb = s->eb, gl = Xp->glvl >> 1, tl = Xs->tlvl >> 1, et = s->etl.a, det = s->etl.d;
         for (k = 0; k < m; k++) {
             uint32_t i = i0 + k, b;
             int32_t e;
-            for (b = 0; b < X->bursts; b++)
-                if (i == X->bstart[b])
+            for (b = 0; b < Xq->bursts; b++)
+                if (i == Xs->bstart[b])
                     eb = 32767;
             e = eb >> 1;
             eb = (eb * 32642) >> 15;                     /* exp(-170 t) */
-            if (i >= X->t0) {
+            if (i >= Xs->t0) {
                 int32_t tt;
-                if (X->gate) {
-                    uint32_t q = i - X->t0;
-                    tt = q < X->gate ? gl : q < (uint32_t)X->gate + X->gfade ?
-                         gl - ((gl * (((int32_t)(q - X->gate) * s->rgf) >> 4)) >> 12) : 0;
+                if (Xp->gate) {
+                    uint32_t q = i - Xs->t0;
+                    tt = q < Xp->gate ? gl : q < (uint32_t)Xp->gate + Xp->gfade ?
+                         gl - ((gl * (((int32_t)(q - Xp->gate) * s->rgf) >> 4)) >> 12) : 0;
                 } else {
                     tt = (tl * (et >> 6)) >> 14;
                     et += det;
@@ -435,9 +448,9 @@ static void kv_source(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint32_t
             uint32_t i = i0 + k;
             int32_t g = e >> 6;
             e += de;
-            if (i < X->att)
+            if (i < Xq->att)
                 g = (g * (((int32_t)i * s->ratt) >> s->pad)) >> 12;
-            if (L->post == 5)
+            if (B->post == 5)
                 y[k] = ((((y[k] + t[k]) * g) >> 14) * wf[k]) >> 14;
             else
                 y[k] = (y[k] * g) >> 14;
@@ -446,16 +459,16 @@ static void kv_source(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint32_t
         break;
     }
     }
-    if (!L->fall && L->osc && L->post != 5)
+    if (!A->fall && B->osc && B->post != 5)
         for (k = 0; k < m; k++)
             y[k] += t[k];
-    if (L->drive) {                                      /* tanh(v drive) / tanh(drive) */
-        int32_t dg = L->drive, di = L->dinv;
+    if (A->drive) {                                      /* tanh(v drive) / tanh(drive) */
+        int32_t dg = A->drive, di = A->dinv;
         for (k = 0; k < m; k++)
             y[k] = (softclip((y[k] * dg) >> 11) * di) >> 13;
     }
-    if (L->crsh) {                                       /* the crush: held at its rate, its bits from full scale */
-        int32_t cc = s->cc, h = s->ch, sh = L->crsh, st = (int32_t)X->crst;
+    if (B->crsh) {                                       /* the crush: held at its rate, its bits from full scale */
+        int32_t cc = s->cc, h = s->ch, sh = B->crsh, st = (int32_t)Xq->crst;
         for (k = 0; k < m; k++) {
             if (cc <= 0) {
                 int32_t x = clamp(y[k], -16384, 16384);
@@ -476,6 +489,10 @@ static void kv_layer_run(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint3
                          int16_t *line)
 {
     const kv_rare_t *X = &KV_RARE[L->x];
+    const kv_rp_t *Xp = &KV_RP[X->p];
+    const kv_rq_t *Xq = &KV_RQ[X->q];
+    const kv_rs_t *Xs = &KV_RS[X->s];
+    uint32_t stn = KV_LC[L->c].stn, room = KV_LA[L->a].room;
     int32_t y[CTL];
     uint32_t k, m;
     if (i0 >= s->nout)
@@ -485,31 +502,31 @@ static void kv_layer_run(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint3
         kv_source(L, s, i0, m, y);
     for (k = m; k < n; k++)
         y[k] = 0;
-    if (L->stn && line) {                                /* the stutter: copies of the first gate, each quieter */
+    if (stn && line) {                                /* the stutter: copies of the first gate, each quieter */
         for (k = 0; k < n; k++) {
             uint32_t i = i0 + k, w = 0, loc;
             int32_t v = 0;
-            while (w + 1u < L->stn && i >= X->stoff[w + 1u])
+            while (w + 1u < stn && i >= Xs->stoff[w + 1u])
                 w++;
-            loc = i - X->stoff[w];
-            if (loc < X->stgate) {
+            loc = i - Xs->stoff[w];
+            if (loc < Xs->stgate) {
                 if (w == 0) {                            /* (the first: the source, recorded) */
                     v = y[k];
                     line[loc] = (int16_t)clamp(v, -32768, 32767);
                 } else
                     v = line[loc];
-                v = (v * X->stg[w]) >> 12;
-                if (loc >= X->st9)
+                v = (v * Xs->stg[w]) >> 12;
+                if (loc >= Xs->st9)
                     v = (v * 1229) >> 12;                /* (x .3 at its end) */
             }
             y[k] = v;
         }
     }
-    if (L->room && line) {                               /* six reflections of the low-passed sound. (Dec 22: a loop for each,
+    if (room && line) {                               /* six reflections of the low-passed sound. (Dec 22: a loop for each,
                                                           * before the block is written: the nearest is 308 samples back, the
                                                           * farthest the line's length less one; one still before the hit is
                                                           * silence, so the line needs no clearing) */
-        const kv_filt_t *f = &KV_FILT[X->rlp];
+        const kv_filt_t *f = &KV_FILT[Xq->rlp];
         uint32_t tp, w = s->widx, e = s->nout - i0 < n ? s->nout - i0 : n;
         int32_t r[CTL];
         for (k = 0; k < e; k++)
@@ -533,7 +550,7 @@ static void kv_layer_run(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint3
         for (k = 0; k < e; k++) {
             line[w] = (int16_t)clamp(kv_svf(f, y[k], s->rs), -32768, 32767);
             w = w + 1u >= KV_ROOMN ? 0u : w + 1u;
-            y[k] += ((r[k] >> 12) * X->rmix) >> 12;
+            y[k] += ((r[k] >> 12) * Xp->rmix) >> 12;
         }
         s->widx = (uint16_t)w;
     }
@@ -545,6 +562,7 @@ static void kv_layer_run(const kv_layer_t *L, kv_lstate_t *s, uint32_t i0, uint3
 static SK_HOT void kv_run(kv_voice_t *v, int32_t *y, uint32_t n, uint32_t pitch, int16_t *line)
 {
     const kv_drum_t *d = kv_def(v->kit, v->drum);
+    const kv_dl_t *lv = &KV_DL[d->l];
     uint32_t k, l, i0 = v->i, m;
     int32_t gain = d->gain;
     if (n > CTL)
@@ -555,24 +573,25 @@ static SK_HOT void kv_run(kv_voice_t *v, int32_t *y, uint32_t n, uint32_t pitch,
         v->live = 0;
         return;
     }
-    for (l = 0; l < d->nl; l++) {                        /* the slow envelopes: this block's ramps; TUNE; the layer */
+    for (l = 0; l < lv->nl; l++) {                        /* the slow envelopes: this block's ramps; TUNE; the layer */
         kv_lstate_t *s = &v->l[l];
         const kv_layer_t *L = &KV_LAYER[d->layer + l];
+        const kv_la_t *A = &KV_LA[L->a];
         const kv_rare_t *X = &KV_RARE[L->x];
         uint32_t j;
-        for (j = 0; j < L->ninc; j++)                    /* (the rest: 0 since the hit) */
+        for (j = 0; j < A->ninc; j++)                    /* (the rest: 0 since the hit) */
             s->pinc[j] = (uint32_t)mulq16((int32_t)KV_U[L->inc + j], pitch);
-        s->pspan = (uint32_t)mulq16((int32_t)X->pspan, pitch);
+        s->pspan = (uint32_t)mulq16((int32_t)KV_RP[X->p].pspan, pitch);
         kv_block(&s->et, s->kt);
         kv_block(&s->esw, s->ksw);
         kv_block(&s->en, s->kn);
         kv_block(&s->ep, s->kp);
-        if (i0 >= X->t0)
+        if (i0 >= KV_RS[X->s].t0)
             kv_block(&s->etl, s->ktl);
-        if (L->osc == 4)
-            for (j = 0; j < L->np; j++)
+        if (KV_LB[L->b].osc == 4)
+            for (j = 0; j < A->np; j++)
                 kv_block(&s->p.pe[j], s->p.kpe[j]);
-        kv_layer_run(L, s, i0, n, d->lg[l], y, line);
+        kv_layer_run(L, s, i0, n, lv->lg[l], y, line);
     }
     m = v->n - i0 < n ? v->n - i0 : n;
     for (k = 0; k < m; k++) {                            /* the kit's level; kits.js norm: a short fade to the end */

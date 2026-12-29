@@ -26,6 +26,8 @@ SIZE_FILES = ["ui.c", "favorites.c", "menu_items.c", "icons.c", "ui_graph.c", "u
               "ui_layer.c", "ui_name.c", "ui_slice.c", "ui_events.c", "ow_ui.c", "ow_worlds2.c", "ow_song.c", "main.c", "../bsp/chip/libc.c", "storage_hw.c", "engines.c", "fm4_convert.c",
               "owner.c", "rescue.c", "ow_diag.c", "ow_cuts.c", "ow_arr.c", "ow_rec.c", "midi_learn.c", "fm6_vbank.c", "category.c"]
 ISR_ROOTS = ("fm1_alnk0_irq", "fm1_timer5_irq")      # bsp/chip/fm1_isr.S: the audio ISR, the key / LED scan (+ USB poll)
+# (Dec 29) run from RAM, once a block: built for size all the same (about 750 B of the fast memory, for next to no time)
+BLOCK_FNS = {"ow_dfx_begin", "fmini_block", "ob_block", "mod_begin"}
 DEF = re.compile(r"^(?:static|void|int|uint\w*|int\w*|const)\b[^;=(]*?\b([A-Za-z_]\w*)\s*\(", re.M)
 IR_DEF = re.compile(r"^(define [^\n]*?@\"?([\w.]+)\"?\([^\n]*\)(?: unnamed_addr| local_unnamed_addr)?)( #\d+[^\n]*\{)$",
                     re.M)
@@ -80,7 +82,7 @@ def isr_reach(ir):
 def main(src, dst):
     ir = Path(src).read_text()
     isr = isr_reach(ir)
-    names, hit = size_names() - isr, set()
+    names, hit = (size_names() - isr) | BLOCK_FNS, set()
 
     def mark(m):
         if m.group(2) not in names:

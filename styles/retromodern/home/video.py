@@ -175,7 +175,7 @@ def dust(img, t):
 SUB = ("sub", 40, 500)
 CUES = [                                                 # (the title is there from the first picture on: it is the thumbnail wherever the video goes)
     (-1, 1.75, 116, 300, [("RetroModern", 218, 800, CREAM, 0)]), (-1, 1.75, 128, 580, [("Indietronica and glitch pop", 62, 700, MARI, 0), ("for the FM-1", 62, 700, MARI, 4)]),
-    (2.0, 5.6, 120, 250, [("Dial in the", 104, 800, CREAM, 0), ("perfect sound", 104, 800, CREAM, 0), ("Choose from 210 sounds and 13 drum kits.", 40, 500, MUT, 26)]),
+    (2.0, 5.6, 120, 250, [("Dial in the", 104, 800, CREAM, 0), ("perfect sound", 104, 800, CREAM, 0), ("Choose from 235 sounds and 13 drum kits.", 40, 500, MUT, 26)]),
     (2.0, 3.0, 120, 610, [("Tape strings", 76, 700, MARI, 0)]), (3.0, 4.0, 120, 610, [("Four singers", 76, 700, MARI, 0)]), (4.0, 5.0, 120, 610, [("Strings and brass", 76, 700, MARI, 0)]),
     (5.75, 9.75, 120, 300, [("Get your", 104, 800, CREAM, 0), ("idea down", 104, 800, CREAM, 0), ("Tap SEQ and play along.", 40, 500, MUT, 26), ("RetroModern records you.", 40, 500, MUT, 8)]),
     (9.9, 11.8, 120, 300, [("Give it", 104, 800, CREAM, 0), ("a beat", 104, 800, CREAM, 0), ("Build it up one drum at a time.", 40, 500, MUT, 26)]),

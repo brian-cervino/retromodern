@@ -29,7 +29,7 @@ A new song opens with a bass, tape strings, a lead and drums already loaded. Pic
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="styles/retromodern/guide/shots/bank.png" alt="Turning PRESETS to the PAD: STRINGS bank" width="100%"><br><b>Find your sound</b><br>Turn PRESETS to go through 210 sounds, from tape strings and choirs to toy keyboards and music boxes.</td>
+<td width="33%" valign="top"><img src="styles/retromodern/guide/shots/bank.png" alt="Turning PRESETS to the PAD: STRINGS bank" width="100%"><br><b>Find your sound</b><br>Turn PRESETS to go through 235 sounds, from tape strings and choirs to toy keyboards and music boxes.</td>
 <td width="33%" valign="top"><img src="styles/retromodern/guide/shots/algo.png" alt="HOME with the VINYL effect just chosen" width="100%"><br><b>Wear it in with RetroFi</b><br>Turn ALGORITHM to choose from 16 effects. Each of your four tracks can have its own.</td>
 <td width="33%" valign="top"><img src="styles/retromodern/guide/shots/seq.png" alt="A melody in the piano roll" width="100%"><br><b>Record your idea</b><br>Tap SEQ, press PLAY and play your part. You can also place notes and chords one at a time.</td>
 </tr>
@@ -97,6 +97,7 @@ Many of its sounds are played by engines from other FM-1 firmware:
 | --- | --- | --- |
 | PROPHET | [Guru-600](https://github.com/MarcGoudy/guru-600) | Marc Massé |
 | JUNO | [FM-106](https://github.com/PatttF/fm-106) | PatttF |
+| SUPERSAW | [M-vance](https://github.com/bk40-home/M-vance) | bk40-home |
 | FMINI | [FMini-1](https://github.com/ruppert/fmini-1) | ruppert |
 | OBERVAVE | [OberVave](https://github.com/zvenson/obervave) | zvenson |
 | SHINE | [Shine On](https://github.com/zvenson/shineon) | zvenson |

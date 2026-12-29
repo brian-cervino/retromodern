@@ -33,8 +33,9 @@ static const preset_t P600_PRESETS[] = {
     {"BOBBLE", {1, 24, 6, 12, 111, 12, 0, 45}, {0, 0, 127, 116}, 0, 0, FX(0, 65, 25, 60)},   /* GLITCH: factory 168 */
     {"WATER DROP", {1, 24, 1, 24, 57, 80, 0, 89}, {0, 81, 0, 81}, 0, 0, FX(0, 65, 25, 60)},   /* GLITCH: factory 233 */
     {"WOOD BLOCK", {5, 36, 2, 24, 33, 52, 62, 31}, {41, 102, 0, 74}, 0, 0, FX(0, 0, 32, 24)},   /* GLITCH: factory 155 */
+    {"CITY SAW", {1, 24, 1, 24, 104, 8, 64, 34}, {1, 86, 118, 46}, 0, 1, FX(10, 44, 40, 40)},   /* HOOKS: factory 214 */
 };
-#define P600_NLIB 24u
+#define P600_NLIB 25u
 
 static const p600_ext_t P600_EXT[] = {
     {{0, 89, 67, 91}, {56, 102}, 14, 0, {0, 0, 0}, 1, {53, 1}, {0, 63, 0}, 0, 1, 0, 0, 12, 47},
@@ -61,10 +62,11 @@ static const p600_ext_t P600_EXT[] = {
     {{0, 0, 50, 63}, {64, 10}, 20, 0, {127, 0, 0}, 0, {104, 3}, {1, 0, 0}, 0, 0, 0, 0, 0, 37},
     {{0, 66, 0, 66}, {64, 64}, 0, 0, {0, 0, 0}, 2, {87, 1}, {0, 0, 0}, 0, 0, 0, 0, 12, 64},
     {{0, 78, 21, 121}, {96, 68}, 10, 0, {0, 19, 0}, 1, {87, 1}, {0, 0, 63}, 0, 0, 0, 0, 12, 62},
+    {{0, 84, 80, 60}, {50, 50}, 10, 0, {0, 0, 0}, 2, {0, 1}, {0, 0, 0}, 45, 1, 0, 0, 24, 64},
 };
 /* each program's level in the library's balance, dB (P_SGAIN: tools/level_library.py) */
-static const int8_t P600_LIBGAIN[P600_NLIB] = {6, 2, 9, 7, 6, -8, 1, 5, 0, 3, 5, 6, -7, -4, -1, -8, -12, -5, -5, 1, -7, -5, 8, 2};
+static const int8_t P600_LIBGAIN[P600_NLIB] = {6, 2, 9, 7, 6, -8, 1, 5, 0, 3, 5, 6, -7, -4, -1, -8, -12, -5, -5, 1, -7, -5, 8, 2, 5};
 /* each program's stereo spread, 0..127 (P_SPRD: the bigger tone's, by category) */
-static const uint8_t P600_LIBSPRD[P600_NLIB] = {0, 0, 0, 0, 0, 50, 40, 50, 80, 70, 60, 60, 80, 80, 70, 110, 100, 50, 40, 100, 90, 90, 90, 70};
+static const uint8_t P600_LIBSPRD[P600_NLIB] = {0, 0, 0, 0, 0, 50, 40, 50, 80, 70, 60, 60, 80, 80, 70, 110, 100, 50, 40, 100, 90, 90, 90, 70, 80};
 /* each program's sub-oscillator, 0..127 (EXTRAS 2 SUB: the library's basses) */
-static const uint8_t P600_LIBSUB[P600_NLIB] = {0, 0, 80, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+static const uint8_t P600_LIBSUB[P600_NLIB] = {0, 0, 80, 0, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};

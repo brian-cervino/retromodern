@@ -323,15 +323,21 @@ def main():
     import library
     KEPT = getattr(library, "ENGINES", {})                 # the style's own engines: {code: number}, banks kept whole
     ENG.update(KEPT)
-    nth = {k: 0 for k in ENG}
+    # a program's place: the library's order, those marked "late" after all the others, as tools/trim_banks.py stores them
+    nth, at = {k: 0 for k in ENG}, {}
+    for late in (0, 1):
+        for _, sounds in LIBRARY:
+            for snd in sounds:
+                if isinstance(snd, tuple) and bool(len(snd) > 3 and snd[3].get("late")) == bool(late):
+                    at[id(snd)] = nth[snd[0]]
+                    nth[snd[0]] += 1
     rows = []
     for ci, (c, sounds) in enumerate(LIBRARY):
         for snd in sounds:
             if isinstance(snd, tuple) and (snd[0] in ("DR", "EN", "F6", "MD", "OB") or snd[0] in KEPT):   # (Caravel's: kept whole, the factory place)
                 rows.append((ci, ENG[snd[0]], snd[1]))
             elif isinstance(snd, tuple):
-                rows.append((ci, ENG[snd[0]], nth[snd[0]]))
-                nth[snd[0]] += 1
+                rows.append((ci, ENG[snd[0]], at[id(snd)]))
             else:
                 rows.append((ci, 14, gv[snd]))
     assert len(rows) == len({(e, k) for _, e, k in rows}), "LIBRARY: every sound once"

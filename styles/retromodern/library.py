@@ -10,7 +10,8 @@ write sounds/*.h from it. A sound: engine(name, ...), in its bank's order.
 - PH PHASE, LO LOFI, VO VOICE, WH WHEEL, TP TAPES, ET ETHER, SO SHINE, PN PIANO: the eight EDIT values, then env.
 - p {parameter: value}: anything else of the track's sound (LFO, effect slot, glide, a matrix slot).
 - kept=1: kept by ear in the first rounds. db: a level of our own, on top of the balance.
-Places are append only once songs exist."""
+Places are append only once songs exist: a new sound goes below late(..) at the end, or gets "at" its engine's next place;
+sounds/places.txt keeps them (tests/style_places.py)."""
 import sys
 from pathlib import Path
 
@@ -30,18 +31,26 @@ BANK = {"ELECTRO": ((8, 0, 0, 4), 0), "ROUND": ((0, 0, 0, 8), 0), "FUZZ": ((20, 
 SENDS = {b: v[0] for b, v in BANK.items()}
 _T = {k: [] for k in ("PH", "LO", "VO", "WH", "F6", "TP", "ET", "SO", "PN")}   # the engines kept whole: their presets
 _X = []                           # (engine code, place, {parameter: value})
-_nth = {"P6": 0, "JU": 0, "FM": 0}
-_cat = None
+_nth = {"P6": 0, "JU": 0, "FM": 0, "JP": 0}
+_cat, _in, _late = None, None, 0
 
 
 def bank(name):
-    global _cat
-    _cat = name
-    LIBRARY.append([name, []])
+    global _cat, _in
+    _cat, _in = name, []
+    LIBRARY.append([name, _in])
+
+
+def late(name):
+    """more sounds for a bank written above, once songs exist"""
+    global _cat, _in, _late
+    _cat, _in, _late = name, next(l for b, l in LIBRARY if b == name), 1
 
 
 def _add(code, place, name, o):
-    LIBRARY[-1][1].append((code, place, name, o))
+    if _late:
+        o["late"] = 1
+    _in.append((code, place, name, o))
     if o.get("kept"):
         KEPT.add(name)
     if o.get("p"):
@@ -77,6 +86,7 @@ def _whole(code):
 
 
 P6, JU, FM = _prog("P6"), _prog("JU"), _prog("FM")
+JP = _prog("JP")
 PH, LO, VO, WH, TP, ET, SO, PN, _f6 = (_whole(c) for c in ("PH", "LO", "VO", "WH", "TP", "ET", "SO", "PN", "F6"))
 
 
@@ -181,6 +191,30 @@ JU("JUNO SOLO", 105, e={0: 2, 1: 60, 2: 40, 4: 76, 5: 14, 6: 14, 7: 1}, env=(3, 
    p={"P_VOICE": 2, "P_GLIDE": 34})
 LO("POCKET LEAD", (0, 1, 0, 0, 0, 14, 0, 127), (2, 70, 110, 44), 1, (0, 16, 36, 34), 0)
 
+# 1.1: the Super Saw
+JP("FAR LIGHTS", 24, e={0: 0, 1: 84, 2: 118, 3: 30, 4: 116, 5: 6, 6: 78, 7: 0}, env=(1, 0, 127, 50), x={0: 1, 1: -12, 2: 4, 3: 20, 4: 0, 5: 80, 6: 70, 7: 60,
+   11: 0, 12: -10, 13: 18}, free=1, fx=(0, 24, 44, 44), w=90, p={"P_VOICE": 2, "P_GLIDE": 22})
+JP("DOUBLE SUN", 17, e={0: 0, 1: 92, 2: 120, 3: 46, 4: 110, 5: 14, 6: 84, 7: 1}, env=(1, 0, 120, 44), x={0: 1, 1: 12, 2: 6, 3: 20, 4: 0, 5: 76, 6: 60, 7: 50,
+   11: 0, 12: -6, 13: 10}, free=1, fx=(0, 30, 44, 44), w=90, p={"P_VOICE": 2, "P_GLIDE": 14})
+JP("HANDS UP", 24, e={0: 0, 1: 80, 2: 122, 3: 0, 4: 112, 5: 4, 6: 80, 7: 0}, env=(0, 60, 104, 44), x={0: 1, 1: 0, 2: 0, 3: 24, 4: 0, 5: 78, 6: 60, 7: 50,
+   11: 0, 12: -14, 13: 20}, free=1, fx=(0, 20, 34, 46), w=100)
+JP("SKY HIGH", 17, e={0: 0, 1: 90, 2: 118, 3: 40, 4: 104, 5: 10, 6: 90, 7: 0}, env=(0, 70, 96, 52), x={0: 1, 1: -12, 2: 3, 3: 24, 4: 0, 5: 66, 6: 50, 7: 50,
+   11: 0, 12: -8, 13: 12}, free=1, fx=(0, 24, 40, 50), w=110)
+JP("CONFETTI", 6, e={0: 0, 1: 78, 2: 116, 3: 0, 4: 60, 5: 12, 6: 116, 7: 0}, env=(0, 44, 0, 34), x={0: 1, 1: 0, 2: 0, 3: 30, 4: 0, 5: 44, 6: 0, 7: 50,
+   11: 0, 12: -10, 13: 14}, free=1, fx=(0, 24, 40, 40), w=100)
+JP("PAPER ROCKET", 24, e={0: 0, 1: 70, 2: 112, 3: 34, 4: 54, 5: 22, 6: 112, 7: 0}, env=(0, 66, 0, 46), x={0: 1, 1: 12, 2: 4, 3: 30, 4: 0, 5: 52, 6: 0, 7: 46,
+   11: 0, 12: -10, 13: 16}, free=1, fx=(0, 16, 56, 40), w=90)
+JP("FIFTH GEAR", 17, e={0: 0, 1: 72, 2: 112, 3: 54, 4: 104, 5: 10, 6: 84, 7: 1}, env=(1, 0, 122, 44), x={0: 1, 1: 7, 2: 2, 3: 20, 4: 0, 5: 78, 6: 66, 7: 50,
+   11: 0, 12: -4, 13: 8}, free=1, fx=(8, 20, 40, 42), w=80, p={"P_VOICE": 2, "P_GLIDE": 26})
+JP("SLOW COMET", 24, e={0: 0, 1: 60, 2: 104, 3: 40, 4: 62, 5: 28, 6: 74, 7: 3}, env=(18, 0, 127, 62), x={0: 2, 1: 12, 2: 3, 3: 40, 4: 30, 5: 90, 6: 80, 7: 70,
+   11: 0, 12: 10, 13: 4}, free=1, fx=(0, 30, 60, 60), w=100, p={"P_VOICE": 2, "P_GLIDE": 46, **lfo(70, 0, pit=2), "P_LFADE": 80})
+JP("BIG PARADE", 17, e={0: 0, 1: 62, 2: 108, 3: 50, 4: 58, 5: 8, 6: 104, 7: 0}, env=(10, 90, 112, 48), x={0: 1, 1: 0, 2: -5, 3: 24, 4: 38, 5: 84, 6: 70, 7: 50,
+   11: 0, 12: 0, 13: 10}, free=1, fx=(6, 24, 22, 46), w=100)
+JP("ELASTIC", 6, e={0: 0, 1: 66, 2: 110, 3: 30, 4: 46, 5: 62, 6: 108, 7: 0}, env=(0, 70, 40, 40), x={0: 0, 1: -12, 2: 0, 3: 26, 4: 0, 5: 60, 6: 0, 7: 44,
+   9: 0, 11: 0, 12: -2, 13: 8}, free=1, fx=(4, 24, 38, 34), w=90)
+JP("SHERBET", 24, e={0: 0, 1: 76, 2: 120, 3: 40, 4: 60, 5: 10, 6: 56, 7: 2}, env=(0, 58, 60, 50), x={0: 0, 1: 12, 2: 5, 3: 40, 4: 0, 5: 60, 6: 30, 7: 50,
+   9: 0, 11: 0, 12: 8, 13: 4}, free=1, fx=(0, 50, 40, 56), w=120)
+
 bank("GLIDE")
 OB("SLOW ORBIT", MODE=MONO, O1_WAVE=W_SAW, O2_WAVE=W_SAW, O2_SEMI=24, O2_FINE=72, CUTOFF=60, RESO=18, FENV_AMT=84, FA=20, FD=86, FS=70,
    GLIDE=76, AA=14, AD=90, AS=116, AR=62, LFO_PITCH=10, LFO_DELAY=90, LFO_RATE=68, DRIVE=24, VINTAGE=65,
@@ -273,6 +307,22 @@ JU("SLOW PHASER", 23, e={0: 0, 2: 40, 4: 76, 5: 4, 6: 4, 7: 1}, env=(40, 80, 110
 OB("WIDE OPEN", O1_WAVE=W_BOTH, O1_PW=40, O2_WAVE=W_SAW, O2_FINE=78, FTYPE=SEM, CUTOFF=84, RESO=6, FENV_AMT=72, FA=60, FD=90, FS=80, AA=52, AS=120, AR=80,
    LFO_PWM=30, LFO_RATE=36, VINTAGE=55, SPREAD=127)
 PH("SNOW PAD", (3, 1, 34, 20, 9, 0, 0, 0), (66, 90, 110, 88), 0, (0, 60, 24, 66))
+
+# 1.1: the Super Saw
+JP("DAYBREAK", 42, e={0: 0, 1: 74, 2: 122, 3: 34, 4: 80, 5: 4, 6: 96, 7: 0}, env=(66, 0, 127, 84), x={0: 1, 1: -12, 2: 3, 3: 20, 4: 90, 5: 100, 6: 90, 7: 86,
+   11: 0, 12: -4, 13: 12}, free=1, fx=(0, 30, 20, 62), w=120)
+JP("OCEAN WIDE", 45, e={0: 0, 1: 90, 2: 118, 3: 40, 4: 100, 5: 6, 6: 74, 7: 1}, env=(56, 0, 127, 82), x={0: 0, 1: -12, 2: 4, 3: 16, 4: 70, 5: 100, 6: 90, 7: 80,
+   9: 0, 11: 0, 12: 0, 13: -4}, free=1, fx=(0, 40, 16, 60), w=127)
+JP("VAPOR TRAIL", 54, e={0: 0, 1: 84, 2: 124, 3: 20, 4: 66, 5: 8, 6: 58, 7: 2}, env=(60, 0, 127, 88), x={0: 1, 1: 12, 2: 5, 3: 40, 4: 80, 5: 90, 6: 90, 7: 80,
+   11: 0, 12: 0, 13: 8}, free=1, fx=(0, 40, 34, 70), w=127)
+JP("UNDERTOW", 42, e={0: 0, 1: 78, 2: 120, 3: 44, 4: 38, 5: 18, 6: 114, 7: 0}, env=(44, 0, 127, 84), x={0: 1, 1: -12, 2: 5, 3: 20, 4: 112, 5: 110, 6: 110, 7: 88,
+   11: 0, 12: 2, 13: 6}, free=1, fx=(0, 30, 16, 60), w=120)
+JP("RUNNING LIGHTS", 45, e={0: 0, 1: 80, 2: 120, 3: 36, 4: 100, 5: 12, 6: 74, 7: 0}, env=(30, 0, 127, 74), x={0: 1, 1: 12, 2: 5, 3: 24, 4: 60, 5: 100, 6: 90, 7: 80,
+   11: 0, 12: -6, 13: 10}, free=1, fx=(0, 24, 26, 36), w=120, p={**lfo(80, 2, amp=127, flt=24), "P_LSYNC": 6})
+JP("SOFT FOCUS", 54, e={0: 0, 1: 66, 2: 118, 3: 14, 4: 80, 5: 4, 6: 72, 7: 1}, env=(72, 0, 127, 92), x={0: 3, 1: 0, 2: 0, 3: 24, 4: 80, 5: 100, 6: 90, 7: 86,
+   11: 0, 12: 2, 13: 2}, free=1, fx=(0, 60, 16, 72), w=127)
+JP("BLUE HOUR", 42, e={0: 0, 1: 72, 2: 118, 3: 40, 4: 92, 5: 8, 6: 80, 7: 1}, env=(58, 0, 127, 84), x={0: 2, 1: 19, 2: 3, 3: 20, 4: 90, 5: 100, 6: 96, 7: 86,
+   11: 0, 12: 0, 13: 8}, free=1, fx=(0, 36, 30, 64), w=127)
 
 bank("STRINGS")
 ET("STRING MACHINE", (60, 127, 40, 110, 84, 0, 0, 40), (30, 100, 120, 60), 0, (0, 20, 0, 45), 40, kept=1)
@@ -408,6 +458,26 @@ PN("WARPED PIANO", (1, -34, 60, 12, 90, 60, 127, 40), (0, 0, 127, 76), w=50, p={
 FM("OLD PROJECTOR", 97, e={0: 80, 1: 44, 5: 127}, g={9: 40, 11: 100}, env=(50, 80, 120, 66), p=ins("TREM", 100, 96, 96, 100), fx=(0, 0, 0, 30))
 VO("GHOST STATION", (0, 95, 88, -3, 40, 96, 76, 40), (60, 90, 110, 92), 0, (0, 30, 40, 70), p=ins("CRUSH", 96, 70, 80, 100))
 
+# 1.1: bigger leads and pads on the synths that 1.0 had. Songs keep a sound's place in its engine, so these come last there
+# (late), and in their banks after the others
+late("HOOKS")
+FM("TRIPLE SAW", 63, e={0: 106, 1: 16, 2: 62, 3: 0, 4: 74, 5: 70, 6: 0}, g={0: 3, 1: 3, 2: 2, 3: 2, 4: 2, 5: 2, 6: 64, 7: 64, 8: 112, 9: 108, 10: 104, 11: 0,
+   12: 7, 16: 80, 18: 13, 19: 0, 20: 13, 21: 8}, env=(2, 84, 112, 46), fx=(16, 56, 40, 40), w=70, p={"P_VOICE": 2, "P_GLIDE": 26})
+P6("CITY SAW", 214, e={0: 1, 1: 24, 2: 1, 3: 24, 4: 104, 5: 8, 6: 64, 7: 34}, env=(1, 86, 118, 46), x={0: 0, 1: 84, 2: 80, 3: 60, 4: 50, 5: 50, 6: 10, 7: 0,
+   8: 0, 9: 0, 10: 0, 14: 0, 15: 0, 16: 0, 18: 1, 21: 24}, p={"P_GLIDE": 22}, fx=(10, 44, 40, 40), w=80)
+OB("FIRST CHORUS", (10, 60, 34, 44), 120, O1_WAVE=W_SAW, O2_WAVE=W_SAW, O2_SEMI=24, O2_FINE=80, O2_LVL=110, CUTOFF=112, RESO=10, FENV_AMT=88, FA=0, FD=72,
+   FS=70, KEYTRK=80, AA=1, AD=80, AS=104, AR=48, VINTAGE=50)
+JU("JUNO RUSH", 35, e={0: 2, 1: 52, 2: 22, 3: 0, 4: 108, 5: 10, 6: 44, 7: 1}, env=(0, 76, 88, 40), x={0: 90, 2: 0, 3: 2, 4: 60, 6: 0, 7: 0},
+   fx=(8, 110, 30, 40), w=100)
+
+late("PADS")
+FM("CLOUDBURST", 147, e={0: 88, 1: 12, 2: 58, 3: 84, 4: 100, 5: 90, 6: 0}, g={0: 3, 1: 3, 2: 2, 3: 2, 4: 2, 5: 2, 6: 64, 7: 64, 8: 112, 9: 110, 10: 100, 11: 0,
+   12: 7, 16: 70, 18: 12, 19: 0, 20: 13, 21: 8}, env=(60, 96, 118, 78), fx=(0, 70, 20, 60), w=120)
+OB("SUNUP", (0, 64, 20, 60), 127, O1_WAVE=W_BOTH, O1_PW=44, O2_WAVE=W_SAW, O2_SEMI=24, O2_FINE=80, O2_LVL=112, FTYPE=LP12, CUTOFF=98, RESO=8, FENV_AMT=92,
+   FA=84, FD=100, FS=90, FR=90, AA=50, AS=124, AR=80, LFO_PWM=30, LFO_RATE=40, VINTAGE=55, KEYTRK=70)
+JU("HIGH TIDE", 4, e={0: 2, 1: 60, 2: 18, 3: 0, 4: 104, 5: 8, 6: 30, 7: 1}, env=(48, 96, 112, 76), x={0: 80, 2: 0, 3: 1, 4: 44, 6: 0, 7: 0, 8: 30},
+   fx=(0, 110, 16, 60), w=120)
+
 
 # ------------------------------------------------------------------------------------------------ the tables (tools/trim_banks.py calls it)
 def after_trim(gains):
@@ -422,7 +492,7 @@ def after_trim(gains):
     put("bank.h", L)
     put("fm6_bank.h", ["static const preset_t FM6_PRESETS[] = {"] + [row(r) for r in _T["F6"]] + ["};"] + ["static const char *const N_FM6_PATCH[] = {" + ", ".join('"F%d"' % (i + 1) for i in range(len(FM6_PATCHES))) + ', "OWN", '
           + ", ".join('"B%d"' % (i + 1) for i in range(32)) + ", 0};"])
-    num = {"P6": 15, "JU": 16, "FM": 18, "OB": 20, "F6": 12, **ENGINES}
+    num = {"P6": 15, "JU": 16, "JP": 17, "FM": 18, "OB": 20, "F6": 12, **ENGINES}
     seen = {(c, i): dict(q) for c, i, q, _ in _X}
     for _, l in LIBRARY:
         for s in l:

@@ -40,6 +40,8 @@ rm -f "$OUT/uac_test"                                           # (a style's lon
 wait
 [ -z "$HALF" ] || { "$OUT/uac_test" > "$OUT/uac.txt" || { grep FAIL "$OUT/uac.txt"; exit 1; }; echo "USB recording with $HALF-frame pieces: ok"; }
 "$OUT/effect_test"
+LIST=1 "$OUT/style_test" > "$OUT/presets.txt"
+python3 tests/style_places.py "$OUT/presets.txt"
 "$OUT/style_test" ${2:+"$2"}
 "$OUT/knob_late" > "$OUT/knob_late.txt" & K=$!
 "$OUT/rec_page" > "$OUT/rec_page.txt" & R=$!

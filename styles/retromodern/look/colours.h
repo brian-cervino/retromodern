@@ -84,6 +84,7 @@ static void lk_follow(void)                                  /* before anything 
 #define OW_GREEN lk.acc
 #define OW_YELLOW lk.trk[0]
 #define OW_MUTE lk.ink
+#define OW_MUTED OW_RGB(0xcc, 0x1f, 0x2c)                     /* a muted track in an ARRANGE row: a red darker than any track's, letters 5:1 */
 #define OW_REC lk.rec
 #define HW_BAR lk.bar
 #define HW_PHOS lk.ink2

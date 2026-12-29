@@ -200,11 +200,30 @@ def build_loader():
 
 # ---- app
 
+def style_ld():
+    """OUT/app.ld: firmware/app.ld with the style's own borders (its memory.json: bytes more or less for RAMTEXT, RAM and
+    POOL, the same SRAM one after another, so they add up to nothing). A style without the file: app.ld as it is"""
+    t, f = (FW / "app.ld").read_text(), style.path("memory.json")
+    move = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    names = ("RAMTEXT", "RAM", "POOL")
+    if set(move) - set(names) or sum(move.values()) or any(v % 32 for v in move.values()):
+        raise SystemExit(f"{f}: RAMTEXT, RAM and POOL, in steps of 32 bytes, adding up to 0")
+    at = 0
+    for n in names:
+        def moved(m):
+            return f"{m[1]}0x{int(m[2], 0) + at:08X}{m[3]}0x{int(m[4], 0) + move.get(n, 0):X}"
+        t, k = re.subn(rf"^(\s*{n}\s*\([rwx]+\)\s*:\s*ORIGIN\s*=\s*)(\w+)(,\s*LENGTH\s*=\s*)(\w+)", moved, t, flags=re.M)
+        if k != 1:
+            raise SystemExit(f"app.ld: no {n}")
+        at += move.get(n, 0)
+    (OUT / "app.ld").write_text(t)
+
+
 def ld_regions():
-    """firmware/app.ld's MEMORY regions: name -> (origin, length)"""
+    """the MEMORY regions of the build's app.ld: name -> (origin, length)"""
     regs = {}
     for m in re.finditer(r"^\s*(\w+)\s*\([rwx]+\)\s*:\s*ORIGIN\s*=\s*(\w+),\s*LENGTH\s*=\s*(\w+)",
-                         (FW / "app.ld").read_text(), re.M):
+                         (OUT / "app.ld").read_text(), re.M):
         n = m.group(3)
         regs[m.group(1)] = (int(m.group(2), 0), int(n[:-1], 0) * 1024 if n.endswith("K") else int(n, 0))
     return regs
@@ -258,7 +277,8 @@ def build_app():
         tc("cc", *[f for f in flags if not f.startswith(("-I", "-D", "-W"))], "-c",
            OUT / "felucca_size.ll", "-o", OUT / "felucca.o")
     elf = OUT / "felucca.elf"
-    tc("pi32v2/bin/ld", "-T", FW / "app.ld", OUT / "crt0.o", OUT / "fm1_vec.o", OUT / "fm1_isr.o",
+    style_ld()
+    tc("pi32v2/bin/ld", "-T", OUT / "app.ld", OUT / "crt0.o", OUT / "fm1_vec.o", OUT / "fm1_isr.o",
        *([OUT / "fm1_cpu1.o"] if CPU2 else []), OUT / "felucca.o", "-o", elf)
     for sect in ("text.bin", "data.bin", "ramtext.bin", "c1text.bin"):   # (c1text.bin: before the BSP, its own section)
         (OUT / sect).unlink(missing_ok=True)

@@ -98,7 +98,7 @@ static void kv_all(const char *dir)
                                                             * kit KV_NKIT: SK-ONE's, those only) */
         for (d = kit == KV_NKIT ? 8u : 0u; d < 8u + KV_NX; d++) {
             uint32_t n = kv_render(kit, d, a, FS * 4), m = kv_render(kit, d, b, FS * 4);
-            uint32_t len = kv_def(kit, d)->n, clip = 0, same = n == m;
+            uint32_t len = KV_DN[kv_def(kit, d)->n].n, clip = 0, same = n == m;
             for (i = 0; i < n; i++) {
                 clip += a[i] >= 32767.0f / 32768.0f || a[i] <= -32767.0f / 32768.0f;
                 same &= a[i] == b[i];

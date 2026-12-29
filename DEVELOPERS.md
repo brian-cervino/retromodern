@@ -99,6 +99,7 @@ An average CPU number won't tell you why the sound dropped out for a few millise
 | Folder | What's in it |
 | --- | --- |
 | `styles/retromodern/` | Everything that makes it RetroModern. Start with `style.h`. |
+| `styles/retromodern/memory.json` | How it splits the FM-1's memory between code and sound. Without the file, it's Hyperlands' split. |
 | `styles/retromodern/sounds/` | Tables made by the tools. Change `library.py`, not these. |
 | `styles/retromodern/guide/` | The manual, and the tool that takes its pictures from the firmware |
 | `styles/retromodern/home/` | The home page's songs, and the tool that records them |

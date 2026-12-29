@@ -269,29 +269,24 @@ def main():
         for d in row:
             assert d["gain"] < 32768 and d["n"] < 2 ** 32, d
     L.append("typedef struct { uint8_t kind; int16_t a1, a2, a3, k; } kv_filt_t;")
-    # Packed (Dec 22: 63 KB of rows, 85 % zeros, became ~20): a row holds what most layers use; the filters, the arrays
-    # and the times are shared lists it points into, and the settings few layers have are shared rows (kv_rare_t)
-    L.append("""typedef struct {                       /* what few layers have: row 0, none of it */
-    uint16_t swell, ramp, gate, gfade, t0, att, stgate, st9;
-    int16_t glvl, tlvl, rmix, stg[3];
-    uint16_t bstart[4], stoff[3];
-    uint8_t bursts, rlp, fb[3];                          /* (rlp, fb: KV_FILT) */
-    uint32_t seed2, tau_tail, crst, dens, pspan;
-} kv_rare_t;
+    # Packed (Dec 22: 63 KB of rows, 85 % zeros, became ~30; Dec 29: ~14): a row holds only what differs from layer to
+    # layer. The settings that go together (few combinations of them exist) are shared rows it points to by number, and
+    # so are the filters, the arrays and the times. Read in place: nothing is unpacked, a drum costs no more
+    L.append("""typedef struct { uint32_t pspan, dens; uint16_t swell, gate, gfade; int16_t rmix, glvl; } kv_rp_t;
+typedef struct { uint32_t crst; uint16_t att; uint8_t rlp, bursts, fb[3]; } kv_rq_t;      /* (rlp, fb: KV_FILT) */
+typedef struct { uint32_t tau_tail, seed2; uint16_t t0, stgate, st9, ramp, bstart[4], stoff[3]; int16_t stg[3], tlvl; } kv_rs_t;
+typedef struct { uint8_t p, q, s; } kv_rare_t;            /* what few layers have (KV_RP KV_RQ KV_RS): row 0, none of it */
+typedef struct { int16_t g[2], drive, dinv; uint16_t poff; uint8_t fall, sq, imp, room, np, ninc; } kv_la_t;   /* (poff: where its list starts in KV_U) */
+typedef struct { uint16_t tau_n; uint8_t osc, nenv, post, crsh, seed, f1; } kv_lb_t;      /* (tau_n, tau_sw, tau_t, tau_p, n, nout: where each is in KV_U) */
+typedef struct { uint16_t tau_sw, tau_t; int16_t ng; uint8_t psw, nbank, nf, stn; } kv_lc_t;
+typedef struct { uint16_t n, nout; } kv_ld_t;
 typedef struct {
-    uint8_t osc, nenv, post, fall, nf, sq, imp, np, crsh, stn, room, psw, nbank, seed, ninc;
-    uint8_t x, f[2];                                     /* x: KV_RARE; f: KV_FILT */
-    int16_t g[2], ng, drive, dinv;
-    uint16_t n, nout, tau_t, tau_sw, tau_n, tau_p;       /* where each is in KV_U */
-    uint16_t inc, ptau, poff, pa;                        /* where each list starts: KV_U, KV_U, KV_U, KV_PA */
+    uint16_t inc, ptau, pa, tau_p;                       /* inc ptau: where each list starts in KV_U; pa: in KV_PA */
+    uint8_t x, f0, a, b, c, d;                           /* x: KV_RARE; f0, kv_lb_t f1: its filters, KV_FILT; a b c d: KV_LA .. KV_LD */
 } kv_layer_t;
-typedef struct {
-    uint16_t layer;
-    uint8_t nl, pad;
-    int16_t lg[2], gain;
-    uint32_t n;
-    uint16_t fade;
-} kv_drum_t;""")
+typedef struct { uint32_t n; uint16_t fade; } kv_dn_t;
+typedef struct { int16_t lg[2]; uint8_t nl; } kv_dl_t;
+typedef struct { uint16_t layer; int16_t gain; uint8_t n, l; } kv_drum_t;                 /* n: KV_DN; l: KV_DL */""")
     filts, rares, pool, pas = [(0, 0, 0, 0, 0)], [], [], []
 
     def once(lst, v):
@@ -313,56 +308,64 @@ typedef struct {
                 tuple(l["stg"]), tuple(l["bstart"]), tuple(l["stoff"]), (l["bursts"], once(filts, tuple(l["rlp"]))),
                 tuple(once(filts, tuple(f)) for f in (l["bank"] + [(0, 0, 0, 0, 0)] * 3)[:3]),
                 tuple(l[k] for k in ("seed2", "tau_tail", "crst", "dens", "pspan")))
-    once(rares, rare(new_layer()))
+    rp, rq, rs, la, lb, lc, ld, dn, dl = ([] for _ in range(9))      # the shared rows
+
+    def rare_row(r):
+        (swell, ramp, gate, gfade, t0, att, stgate, st9, glvl, tlvl, rmix), stg, bst, sto, (bursts, rlp), fb, z = r
+        seed2, tau_tail, crst, dens, pspan = z
+        return (once(rp, (pspan, dens, swell, gate, gfade, rmix, glvl)), once(rq, (crst, att, rlp, bursts, fb)),
+                once(rs, (tau_tail, seed2, t0, stgate, st9, ramp, bst, sto, stg, tlvl)))
+    once(rares, rare_row(rare(new_layer())))
     rows = []
     for l in layers:
         ninc = max([j + 1 for j, v in enumerate(l["inc"]) if v] or [0])
         npoff = l["np"] if l["osc"] == OSC_PART else 4 if l["osc"] == OSC_SCRAPE else 0
         assert l["seed"] < 256 and len(l["bank"]) <= 3 and len(l["filt"]) <= 2 and l["np"] <= 7
         f = [once(filts, tuple(x)) for x in l["filt"]] + [0] * (2 - len(l["filt"]))
-        rows.append(", ".join(str(v) for v in
-                    [l[k] for k in ("osc", "nenv", "post", "fall")] + [len(l["filt"])] +
-                    [l[k] for k in ("sq", "imp", "np", "crsh", "stn", "room", "psw", "nbank", "seed")] +
-                    [ninc, once(rares, rare(l))]) +
-                    ", {%d, %d}, {%d, %d}, " % (*f, *l["g"]) +
-                    ", ".join(str(v) for v in [l[k] for k in ("ng", "drive", "dinv")] +
-                    [run(pool, [l[k]]) for k in ("n", "nout", "tau_t", "tau_sw", "tau_n", "tau_p")] +
-                    [run(pool, l["inc"][:ninc]), run(pool, l["ptau"][:l["np"]]), run(pool, l["poff"][:npoff]),
-                     run(pas, l["pa"][:l["np"]])]))
-    assert len(filts) < 256 and len(rares) < 256 and len(pool) < 65536
+        x = once(rares, rare_row(rare(l)))
+        u = {k: run(pool, [l[k]]) for k in ("n", "nout", "tau_t", "tau_sw", "tau_n", "tau_p")}
+        inc, ptau = run(pool, l["inc"][:ninc]), run(pool, l["ptau"][:l["np"]])
+        poff, pa = run(pool, l["poff"][:npoff]), run(pas, l["pa"][:l["np"]])
+        rows.append((inc, ptau, pa, u["tau_p"], x, f[0],
+                     once(la, (tuple(l["g"]), l["drive"], l["dinv"], poff, l["fall"], l["sq"], l["imp"], l["room"], l["np"], ninc)),
+                     once(lb, (u["tau_n"], l["osc"], l["nenv"], l["post"], l["crsh"], l["seed"], f[1])),
+                     once(lc, (u["tau_sw"], u["tau_t"], l["ng"], l["psw"], l["nbank"], len(l["filt"]), l["stn"])),
+                     once(ld, (u["n"], u["nout"]))))
+    assert len(pool) < 65536
 
     def wrap(xs, u=""):
         return "\n".join("    " + ", ".join(f"{v}{u}" for v in xs[i:i + 12]) + "," for i in range(0, len(xs), 12))
     L.append(f"static const kv_filt_t KV_FILT[{len(filts)}] = {{")
     L += ["    {%d, %d, %d, %d, %d}," % x for x in filts]
     L.append("};")
-    L.append(f"static const kv_rare_t KV_RARE[{len(rares)}] = {{")
-    for a, stg, bst, sto, br, fb, z in rares:
-        L.append("    {%s, {%s}, {%s}, {%s}, %s, {%s}, %s}," % (*[", ".join(map(str, v)) for v in (a, stg, bst, sto, br, fb)],
-                                                              ", ".join(f"{v}u" for v in z)))
-    L.append("};")
+
+    def c(v):
+        return "{" + ", ".join(map(c, v)) + "}" if isinstance(v, (tuple, list)) else f"{v}u" if v > 0x7FFFFFFF else str(v)
+
+    def table(typ, name, xs, most=256):
+        assert len(xs) <= most, (name, len(xs))          # (its rows are pointed to by a byte)
+        L.append(f"static const {typ} {name}[{len(xs)}] = {{")
+        L.extend("    " + c(x) + "," for x in xs)
+        L.append("};")
+    assert len(filts) <= 256
+    for typ, name, xs in (("kv_rp_t", "KV_RP", rp), ("kv_rq_t", "KV_RQ", rq), ("kv_rs_t", "KV_RS", rs), ("kv_rare_t", "KV_RARE", rares)):
+        table(typ, name, xs)
     L.append(f"static const uint32_t KV_U[{len(pool)}] = {{\n" + wrap(pool, "u") + "\n};")
     L.append(f"static const int16_t KV_PA[{max(1, len(pas))}] = {{\n" + wrap(pas or [0]) + "\n};")
-    L.append(f"static const kv_layer_t KV_LAYER[{len(layers)}] = {{")
-    L += ["    {" + r + "}," for r in rows]
-    L.append("};")
-    L.append("static const kv_drum_t KV_DRUM[KV_NKIT][8] = {")
-    for k, row in enumerate(drums):
-        L.append(f"    {{   /* {KITS[k]} */")
-        for d in row:
-            L.append("        {%d, %d, 0, {%d, %d}, %d, %du, %d}," % (d["layer"], d["nl"], d["lg"][0], d["lg"][1], d["gain"],
-                                                                    d["n"], d["fade"]))
-        L.append("    },")
-    L.append("};")
+    for typ, name, xs in (("kv_la_t", "KV_LA", la), ("kv_lb_t", "KV_LB", lb), ("kv_lc_t", "KV_LC", lc), ("kv_ld_t", "KV_LD", ld)):
+        table(typ, name, xs)
+    table("kv_layer_t", "KV_LAYER", rows, 65536)
+
+    def drum_row(d):
+        return (d["layer"], d["gain"], once(dn, (d["n"], d["fade"])), once(dl, (tuple(d["lg"]), d["nl"])))
+    d1, d2 = ([[drum_row(d) for d in row] for row in k] for k in (drums, xdrums))
+    table("kv_dn_t", "KV_DN", dn)
+    table("kv_dl_t", "KV_DL", dl)
     L.append(f"#define KV_NX {len(xdrums[0])}")
-    L.append(f"static const kv_drum_t KV_XDRUM[{len(xdrums)}][KV_NX] = {{   /* the signature hits: the kits' order, SK-ONE last */")
-    for k, row in enumerate(xdrums):
-        L.append(f"    {{   /* {kits_ref.EXTRA_KITS[k]} */")
-        for d in row:
-            L.append("        {%d, %d, 0, {%d, %d}, %d, %du, %d}," % (d["layer"], d["nl"], d["lg"][0], d["lg"][1], d["gain"],
-                                                                    d["n"], d["fade"]))
-        L.append("    },")
-    L.append("};")
+    for name, k, nm in (("KV_DRUM[KV_NKIT][8]", d1, KITS), (f"KV_XDRUM[{len(xdrums)}][KV_NX]", d2, kits_ref.EXTRA_KITS)):
+        L.append(f"static const kv_drum_t {name} = {{" + ("   /* the signature hits: the kits' order, SK-ONE last */" if k is d2 else ""))
+        L.extend(f"    {c(row)},   /* {n} */" for n, row in zip(nm, k))
+        L.append("};")
     L.append(f"static const char *const KV_XNAME[{len(xdrums)}][KV_NX] = {{" + ", ".join(
         "{" + ", ".join(f'"{e[0]}"' for e in kits_ref.EXTRA_DEFS[k]) + "}" for k in kits_ref.EXTRA_KITS) + "};")
     L.append(f"static const char *const KV_XABBR[{len(xdrums)}][KV_NX] = {{" + ", ".join(
