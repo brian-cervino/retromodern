@@ -6,12 +6,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Install RetroModern on your FM-1</title>
-<meta name="description" content="Get 210 sounds, 13 drum kits and 16 RetroFi effects. Install from Chrome or Edge for free, and go back to M-VAVE&#x27;s firmware whenever you like.">
+<meta name="description" content="Get 235 sounds, 13 drum kits and 16 RetroFi effects. Install from Chrome or Edge for free, and go back to M-VAVE&#x27;s firmware whenever you like.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="RetroModern">
 <meta property="og:url" content="https://brian-cervino.github.io/retromodern/webapp/installer/">
 <meta property="og:title" content="Install RetroModern on your FM-1">
-<meta property="og:description" content="Get 210 sounds, 13 drum kits and 16 RetroFi effects. Install from Chrome or Edge for free, and go back to M-VAVE&#x27;s firmware whenever you like.">
+<meta property="og:description" content="Get 235 sounds, 13 drum kits and 16 RetroFi effects. Install from Chrome or Edge for free, and go back to M-VAVE&#x27;s firmware whenever you like.">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:image" content="https://brian-cervino.github.io/retromodern/media/social.png">
 <meta property="og:image:type" content="image/png">
@@ -1283,7 +1283,7 @@ function saveFile(data, name, type = "application/json") {
 const $ = (id) => document.getElementById(id);
 const TEXT = {
   ja: {
-    lede: "210 の音色と 13 のドラムキットで曲を作り、RetroFi エフェクトで古いテープやレコードのような音にできます。無料で、いつでも M‑VAVE のファームウェアに戻せます。",
+    lede: "235 の音色と 13 のドラムキットで曲を作り、RetroFi エフェクトで古いテープやレコードのような音にできます。無料で、いつでも M‑VAVE のファームウェアに戻せます。",
     helpT: "困ったとき",
     n3b: "スライダーを動かすと、ソングの再生中でも FM‑1 の音がその場で変わります。",
     n3: "自分の音を作る",
@@ -1390,7 +1390,7 @@ const TEXT = {
     doneStock: "FM‑1 は M‑VAVE の公式ファームウェアで動いています。",
   },
   en: {
-    lede: "Get 210 sounds and 13 drum kits for your songs, and use RetroFi effects to make them sound like worn tape or a dusty record. It's free, and you can go back to M‑VAVE's firmware whenever you like.",
+    lede: "Get 235 sounds and 13 drum kits for your songs, and use RetroFi effects to make them sound like worn tape or a dusty record. It's free, and you can go back to M‑VAVE's firmware whenever you like.",
     helpT: "Get help",
     n3b: "Move a slider and hear the change on your FM‑1, even while a song plays.",
     n3: "Make a sound your own",
@@ -1497,7 +1497,7 @@ const TEXT = {
     doneStock: "Your FM‑1 is running M‑VAVE's own firmware again.",
   },
 };
-const meta = {"version": "1.0", "product": "FM-1_1972", "pkg": "../../firmware/retromodern-1.0.fwsc", "notes": 1};
+const meta = {"version": "1.1", "product": "FM-1_1972", "pkg": "../../firmware/retromodern-1.1.fwsc", "notes": 2};
 let lang = "en";
 const t = (k) => TEXT[lang][k];
 let last = null, fm1 = null, failed = false, image = null, stock = null, stockEpoch = 0, writing = false, stepKey = "start", keepKey = "keepIn";
