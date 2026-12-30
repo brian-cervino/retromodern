@@ -1,3 +1,11 @@
+# RetroModern 1.1.1
+
+- Play without a crash in the middle. Some FM-1s stop at random and show a red screen. This version runs the FM-1's chip at the power levels M-VAVE's own firmware uses, which should fix it.
+- Keep your songs sounding the same. The FM6 and VOICE engines now avoid a kind of math that can trip the chip up, and every note comes out as before.
+- Get going again after a crash. If a red screen does appear, your FM-1 now restarts by itself more reliably. Tell us what you were playing with **Report a problem** on this site. A photo of the screen helps too, but be quick: it stays for about four seconds.
+
+Your songs and saved sounds stay as they are when you update from 1.0 or 1.1.
+
 # RetroModern 1.1
 
 - Go bigger. There are 25 new sounds for dance tracks and remixes. Find Super Saw leads like FAR LIGHTS and HANDS UP in HOOKS, and wide pads like DAYBREAK and RUNNING LIGHTS in PADS. That makes 235 sounds.

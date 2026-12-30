@@ -78,18 +78,29 @@ static int32_t formant_nz = 0x2545F491;                 /* breath noise, one xor
 #define FORMANT_NZ(t) formant_nz
 #endif
 
+/* (RetroModern, Dec 30) the 64-bit multiplies, each in a function of its own that touches registers only. The chip now
+ * and then leaves a register one bit off where they run among 16-bit loads, as this engine's did for every sample
+ * (bsp/docs/CPU.md: out of line, the same code ran clean). The same samples */
+#define FMT_FN static __attribute__((noinline))
+FMT_FN int64_t fmt_mul(int32_t a, int32_t b) { return (int64_t)a * b; }
+FMT_FN uint64_t fmt_umul(uint32_t a, uint32_t b) { return (uint64_t)a * b; }
+FMT_FN int64_t fmt_mul2(int32_t a, int32_t x, int32_t b, int32_t y) { return (int64_t)a * x + (int64_t)b * y; }
+FMT_FN int32_t fmt_res3(int64_t s, int32_t c, int32_t y) { return (int32_t)((s + (int64_t)c * y + (1 << 29)) >> 30); }
+/* one resonator: a x + b y1 + c y2, Q30, rounded */
+#define FMT_RES(R, X, Y1, Y2) fmt_res3(fmt_mul2((R).a, X, (R).b, Y1), (R).c, Y2)
+
 /* Klatt resonator coefficients (Q30) for F, BW in Hz * 16 */
 static void fres_coef(fres_t *r, uint32_t f16, uint32_t bw16)
 {
     int32_t s = sine_i(f16 * 3044u);                    /* sin(pi F / FS), Q15 (2^32 / (2 FS) / 16) */
     int32_t x = (int32_t)(bw16 * 4781u);                /* pi BW / FS, Q30 (<= 0.2) */
-    int32_t x2 = (int32_t)(((int64_t)x * x) >> 30), x3 = (int32_t)(((int64_t)x2 * x) >> 30);
-    int32_t x4 = (int32_t)(((int64_t)x3 * x) >> 30);
-    int32_t e = (1 << 30) - x + (x2 >> 1) - (int32_t)(((int64_t)x3 * 178956971) >> 30)   /* exp(-x): x^3 / 6, */
-                + (int32_t)(((int64_t)x4 * 44739243) >> 30);                            /* x^4 / 24 */
+    int32_t x2 = (int32_t)(fmt_mul(x, x) >> 30), x3 = (int32_t)(fmt_mul(x2, x) >> 30);
+    int32_t x4 = (int32_t)(fmt_mul(x3, x) >> 30);
+    int32_t e = (1 << 30) - x + (x2 >> 1) - (int32_t)(fmt_mul(x3, 178956971) >> 30)   /* exp(-x): x^3 / 6, */
+                + (int32_t)(fmt_mul(x4, 44739243) >> 30);                            /* x^4 / 24 */
     int32_t cs = (1 << 30) - 2 * s * s;                 /* cos(2 pi F / FS) = 1 - 2 sin^2, Q30 */
-    r->b = (int32_t)(((int64_t)e * cs) >> 29);          /* 2 r cos */
-    r->c = -(int32_t)(((int64_t)e * e) >> 30);          /* -r^2 */
+    r->b = (int32_t)(fmt_mul(e, cs) >> 29);          /* 2 r cos */
+    r->c = -(int32_t)(fmt_mul(e, e) >> 30);          /* -r^2 */
     r->a = (1 << 30) - r->b - r->c;
 }
 
@@ -135,13 +146,13 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
     /* SHIFT (semitones) and FOLOW (key tracking around C4, fixed), one ratio for all four */
     ratio = fmt_ratio(p[P_E3] * 16 + ((FMT_FOLOW * (v->pitch_cur - 60 * 16) * 516) >> 16));   /* FOLOW / 127 */
     bws = fmt_ratio((64 - p[P_E6]) * 4);                /* Q: bandwidth x2.5 .. x0.4 */
-    f0 = (uint32_t)(((uint64_t)inc * 705600u) >> 32);   /* F0 in Hz * 16 */
+    f0 = (uint32_t)(fmt_umul(inc, 705600u) >> 32);   /* F0 in Hz * 16 */
     for (j = 0; j < 3; j++) {
         int32_t f = fa[j] + (((fb[j] - fa[j]) * k) >> 15), b = ba[j] + (((bb[j] - ba[j]) * k) >> 15);
-        f = (int32_t)(((int64_t)f * ratio) >> 16);
-        b = (int32_t)(((((int64_t)b * ratio) >> 16) * bws) >> 16);
+        f = (int32_t)(fmt_mul(f, (int32_t)ratio) >> 16);
+        b = (int32_t)(fmt_mul((int32_t)(fmt_mul(b, (int32_t)ratio) >> 16), (int32_t)bws) >> 16);
         if (j == 0 && (uint32_t)f < f0 + (f0 >> 4) && f > 0) {   /* sung high: F1 follows F0 (sopranos do), */
-            b = (int32_t)(((int64_t)b * (int32_t)(f0 + (f0 >> 4))) / f);   /* same Q: no boom on the fundamental */
+            b = (int32_t)(fmt_mul(b, (int32_t)(f0 + (f0 >> 4))) / f);   /* same Q: no boom on the fundamental */
             f = (int32_t)(f0 + (f0 >> 4));
         }
         fa[j] = clamp(f, 60 * 16, 7000 * 16);
@@ -150,8 +161,8 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
     fres_coef(&r1, (uint32_t)fa[0], (uint32_t)ba[0]);
     fres_coef(&r2, (uint32_t)fa[1], (uint32_t)ba[1]);
     fres_coef(&r3, (uint32_t)fa[2], (uint32_t)ba[2]);
-    fres_coef(&r4, (uint32_t)clamp((int32_t)((3300u * 16u * (uint64_t)ratio) >> 16), 60 * 16, 7000 * 16),
-              (uint32_t)clamp((int32_t)((((250u * 16u * (uint64_t)ratio) >> 16) * bws) >> 16), 20 * 16, 1500 * 16));
+    fres_coef(&r4, (uint32_t)clamp((int32_t)(fmt_umul(3300u * 16u, ratio) >> 16), 60 * 16, 7000 * 16),
+              (uint32_t)clamp((int32_t)(fmt_umul((uint32_t)(fmt_umul(250u * 16u, ratio) >> 16), bws) >> 16), 20 * 16, 1500 * 16));
 
     /* source: BUZZ (+ SHP modulation, + velocity) -> open quotient and tilt */
     buzz = clamp((p[P_E4] << 8) + m->shape - (64 << 8) + (v->vel - 96) * 40, 0, 127 << 8);
@@ -164,7 +175,7 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
     gv = 32767 - p[P_E5] * p[P_E5] * 2;                 /* BREATH: voicing fades at the top */
     gn = p[P_E5] * 258;                                 /* noise: Q15, up to 1.0 */
     og = (13000 - ((p[P_E6] - 64) * 50)) * STYLE_VOICE_LEVEL / 100;                 /* output: narrower bands ring louder */
-    og = (int32_t)(((int64_t)og * fmt_ratio((60 * 16 - v->pitch_cur) / 4)) >> 16);   /* 1.5 dB / oct: low notes are sparse pulses */
+    og = (int32_t)(fmt_mul(og, (int32_t)fmt_ratio((60 * 16 - v->pitch_cur) / 4)) >> 16);   /* 1.5 dB / oct: low notes are sparse pulses */
     ogk = (og >> 2) * (4 + (buzz >> 10));               /* presence k = 1 .. 4.9 */
 
     for (i = 0; i < n; i++) {
@@ -184,19 +195,19 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
         }
         /* F1 -> F2 -> F3 -> F4, Q30, rounded; the signal x 64 inside: the rounding
          * dead band of F1 (+-0.5 / A, ~340 at 270 Hz) stays below 6 LSB */
-        a = (int32_t)(((int64_t)r1.a * (x << 6) + (int64_t)r1.b * y1 + (int64_t)r1.c * y2 + (1 << 29)) >> 30);
+        a = FMT_RES(r1, x << 6, y1, y2);
         y2 = y1;
         y1 = a;
-        a = (int32_t)(((int64_t)r2.a * a + (int64_t)r2.b * y3 + (int64_t)r2.c * y4 + (1 << 29)) >> 30);
+        a = FMT_RES(r2, a, y3, y4);
         y4 = y3;
         y3 = a;
-        a = (int32_t)(((int64_t)r3.a * a + (int64_t)r3.b * y5 + (int64_t)r3.c * y6 + (1 << 29)) >> 30);
+        a = FMT_RES(r3, a, y5, y6);
         y6 = y5;
         y5 = a;
-        a = (int32_t)(((int64_t)r4.a * a + (int64_t)r4.b * y7 + (int64_t)r4.c * y8 + (1 << 29)) >> 30);
+        a = FMT_RES(r4, a, y7, y8);
         y8 = y7;
         y7 = clamp(a, -(1 << 28), 1 << 28);             /* int32 state stays far from overflow */
-        s = soft_knee(clamp((int32_t)(((int64_t)y7 * og + (int64_t)(y7 - y8) * ogk) >> 21), -200000, 200000), 24000);
+        s = soft_knee(clamp((int32_t)(fmt_mul2(y7, og, y7 - y8, ogk) >> 21), -200000, 200000), 24000);
         ph += inc;
         out[i] += voice_amp(s, m, i) << 1;
     }

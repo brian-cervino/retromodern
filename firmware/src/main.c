@@ -24,6 +24,20 @@ static void hexs(char *b, uint32_t v)
     b[8] = 0;
 }
 
+/* (Hyperlands, Dec 29) the restart after the crash screen. A crash can leave a P33 transfer half done, and the reset
+ * write then never lands: the core reset after 1 ms, or the red screen would stay until power-off (felucca-bsp a38020f,
+ * after RESON-8) */
+static void crash_reboot(void)
+{
+    uint32_t t0;
+    fm1_cpu1_stop();
+    fm1_p33_or(FM1_P3_PR_PWR, 0x10);
+    t0 = fm1_ticks();
+    while ((uint32_t)(fm1_ticks() - t0) < 1000u * FM1_TICKS_PER_US)
+        ;
+    fm1_core_reset();
+}
+
 static void fm1_fault(const fm1_crash_t *c)
 {
     char b[12];
@@ -46,7 +60,7 @@ static void fm1_fault(const fm1_crash_t *c)
     while ((uint32_t)(fm1_ticks() - t0) < 4000u * 1000u * FM1_TICKS_PER_US)
         ;
     (void)rescue_keep();                              /* (Hyperlands: the music, for the next start: rescue.c) */
-    fm1_reboot();
+    crash_reboot();
 }
 
 /* power-on: the parts with their default sounds (TRK_DEF); the sequencers empty */
@@ -105,6 +119,14 @@ static void fm1_main(void)
 #if FELUCCA_CPU2
     uint8_t c1_told = 0;                                /* 2ND CORE MISREAD shown (and ON cleared) */
 #endif
+    /* Hyperlands (Dec 29, random red screens on some FM-1s): the supplies M-VAVE's own firmware sets as it starts, 1.60 V
+     * and 1.38 V. The boot loader leaves 1.40 V and 1.26 V, where some units read memory wrong now and then with both
+     * cores busy (chip/fm1_sys.h; fm1-x0x#10, #21). First of all, interrupts off, before the second core. They stay until
+     * power-off, through a restart and into another firmware */
+    supply.boot = (uint8_t)(fm1_vdc14() << 4 | fm1_sysvdd());
+    fm1_vdc14_raise(7);
+    fm1_sysvdd_raise(15);
+    supply.now = (uint8_t)(fm1_vdc14() << 4 | fm1_sysvdd());
     persist_boot();
 #if FELUCCA_OTA
     if (flash_ok)

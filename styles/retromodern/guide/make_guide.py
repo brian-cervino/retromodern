@@ -26,7 +26,7 @@ sys.path.insert(0, str(ST))
 import kits as K        # noqa: E402
 import library as L     # noqa: E402
 
-VERSION, DATE = "1.1", "December 29, 2026"
+VERSION, DATE = "1.1.1", "December 30, 2026"
 TOMATO, MARI, TEAL, CREAM, LILAC, SALMON, DARK = "#f0592f", "#f5b338", "#4fc0b2", "#fbf0dc", "#c3a9dc", "#f6a58c", "#120c08"
 # the screens the page uses -> what screens.sh called them
 SHOTS = {"lanes": "v6/home", "pivot": "v9/home", "dots": "v16/home", "arcs": "v24/home", "fold": "v25/home", "tracks": "v15/home",
