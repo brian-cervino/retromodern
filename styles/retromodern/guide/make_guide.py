@@ -26,14 +26,14 @@ sys.path.insert(0, str(ST))
 import kits as K        # noqa: E402
 import library as L     # noqa: E402
 
-VERSION, DATE = "1.1.1", "December 30, 2026"
+VERSION, DATE = "1.1.2", "December 31, 2026"
 TOMATO, MARI, TEAL, CREAM, LILAC, SALMON, DARK = "#f0592f", "#f5b338", "#4fc0b2", "#fbf0dc", "#c3a9dc", "#f6a58c", "#120c08"
 # the screens the page uses -> what screens.sh called them
 SHOTS = {"lanes": "v6/home", "pivot": "v9/home", "dots": "v16/home", "arcs": "v24/home", "fold": "v25/home", "tracks": "v15/home",
          "seq": "v24/m_seq", "drums": "v24/m_drums", "beat": "v6/m_beat", "sections": "v24/sections", "arrange": "v24/arrange",
          "perform": "v24/perform", "fx": "v24/fx", "dfx": "v24/m_dfx", "fxsetup": "v24/fxsetup", "env": "v24/env", "denv": "v24/m_denv",
          "edit": "v24/edit", "lfo": "v24/lfo", "lfo2": "v24/m_lfo2", "notes": "v24/m_notes", "arp": "v24/arp", "chord": "v24/chord",
-         "rec": "v24/m_rec", "save": "v24/m_save", "guide": "v24/m_guide", "algo": "v24/m_algo", "bank": "v6/bank", "info": "v24/glo10"}
+         "rec": "v24/m_rec", "save": "v24/m_save", "guide": "v24/m_guide", "algo": "v24/m_algo", "bank": "v6/bank", "info": "v24/glo11"}
 
 
 def define(name):
@@ -216,6 +216,29 @@ def drumkeys():
     return o + "</ol>"
 
 
+def cables():
+    """What plugs into what, and which way it goes (Dec 30)."""
+    box = lambda x, y, w, h, a, b, c: f'<rect class="bx" x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="#17110d" stroke="{c}" stroke-width="3"/><text x="{x + w / 2}" y="{y + h / 2 - (4 if b else -7)}" font-size="21" font-weight="800" fill="{CREAM}">{a}</text>' + (f'<text x="{x + w / 2}" y="{y + h / 2 + 21}" font-size="16" fill="{CREAM}">{b}</text>' if b else "")
+    o = '<svg viewBox="0 0 560 262" role="img" aria-label="A 3.5 mm cable from the SMK-37\'s MIDI OUT to the FM-1\'s MIDI IN. USB from either one to a computer."><g text-anchor="middle">'
+    o += f'<path d="M172 60H372" stroke="{MARI}" stroke-width="7" fill="none"/><path d="M366 45L390 60L366 75Z" fill="{MARI}"/>'
+    o += f'<path d="M89 108V204H196M471 108V204H364" stroke="{TEAL}" stroke-width="4" stroke-dasharray="9 7" fill="none"/>'
+    o += box(6, 12, 166, 96, "SMK-37", "MIDI OUT", MARI) + box(388, 12, 166, 96, "FM-1", "MIDI IN", MARI) + box(196, 172, 168, 64, "Computer", "", TEAL)
+    o += f'<g fill="{CREAM}" font-size="16"><text x="276" y="38">3.5 mm cable</text><text x="276" y="96">notes, tempo, songs</text><text x="142" y="194">USB</text><text x="418" y="194">USB</text></g>'
+    return o + "</g></svg>"
+
+
+NOTES = [36, 42, 38, 44, 39, 46, 37, 45, 49, 47, 51, 50, 40, 53, 43, 55, 56, 54, 70, 63, 57, 60, 59, 75, 76, 67, 52]     # (eng_drum.c OW_DKEY; checked below)
+
+
+def drumnotes():
+    c = (ST.parents[1] / "firmware/src/eng_drum.c").read_text(encoding="utf-8")
+    m = re.search(r"OW_DKEY\[27\] = \{([^}]*)\}", c)
+    if [int(x) for x in m[1].split(",") if x.strip()] != NOTES:
+        raise SystemExit("the drums' notes changed")
+    row = lambda i: f"<th>{NOTES[i]}</th><td>{DRUMS[i]}</td>"
+    return "<table><tbody>" + "".join(f"<tr>{row(i)}{row(i + 9)}{row(i + 18)}</tr>" for i in range(9)) + "</tbody></table>"
+
+
 def shot(name):
     return "data:image/png;base64," + base64.b64encode((HERE / "shots" / f"{name}.png").read_bytes()).decode()
 
@@ -232,18 +255,45 @@ def build():
     t = (HERE / "guide.html").read_text(encoding="utf-8")
     n = sum(len(ss) for _, ss in L.LIBRARY)
     words = {"version": VERSION, "date": DATE, "nsounds": str(n), "sounds": sounds(), "kits": kits(), "beats": beats(), "effects": effects(), "panel": panel(),
-             "drumkeys": drumkeys(), "cover": lanes(2600, 720, 30, 100, "big") + lanes(1000, 740, 17, 40, "small")}
+             "drumkeys": drumkeys(), "cables": "\0", "drumnotes": drumnotes(), "cover": lanes(2600, 720, 30, 100, "big") + lanes(1000, 740, 17, 40, "small")}
     t = re.sub(r"\{\{motif:(\w+)\}\}", lambda m: motif(m[1]), t)
     t = re.sub(r"\{\{(\w+)\}\}", lambda m: words[m[1]], t)
     t = re.sub(r"\{\{shot:(\w+)\}\}", lambda m: shot(m[1]), t)
     t = re.sub(r"\{\{screen:(\w+)\|([^}]*)\}\}", lambda m: f'<img class="scr" src="{shot(m[1])}" width="240" height="240" alt="{e(m[2])}">', t)
     t = re.sub(r'(<span class="k">[^<]*</span>)([.,:;)]+)', r'<span class="nb">\1\2</span>', t)
     a, b = t.split('<header', 1)                                 # names that must not break at their hyphen
-    t = a + '<header' + re.sub(r'(FM-1|M-VAVE)(?![^<]*>)(?!</b>)', r'<span class="nb">\1</span>', b)
+    t = a + '<header' + re.sub(r'(FM-1|M-VAVE|SMK-37)(?![^<]*>)(?!</b>)', r'<span class="nb">\1</span>', b)
+    t = t.replace("\0", cables())                              # (a drawing's own words: no spans)
     left = re.findall(r"\{\{[^}]*\}\}", t)
     if left:
         raise SystemExit(f"not filled: {left}")
     return t
+
+
+PAPER = """@media print{
+ @page{size:8.5in 11in;margin:.6in .65in}
+ :root{--bg:#fff;--card:#fff;--line:#bbb5ad;--tx:#111;--mut:#3a3631;--mari:#a34700;--cream:#111;--dark:#111;color-scheme:light}
+ html{scroll-behavior:auto}body{font-size:10.5pt;line-height:1.45}
+ .toc,.hlbar,.cover{display:none!important}
+ .shell{display:block;padding:0;max-width:none}.hero{height:auto;display:block;padding:0 0 .15in}.hero-in{padding:0;gap:.07in;max-width:none}.hero h1{font-size:38pt}.hero p{font-size:12pt}.hero .tag{font-size:15pt}.hero .meta{font-size:9.5pt}
+ main{padding:0}section{display:block;margin:0 0 .3in}section>*+*{margin-top:.13in}
+ .band{background:#fff;color:#111;border-radius:0;border-bottom:5px solid var(--c);min-height:0;display:block;break-after:avoid}.band svg{display:none}.band h2{padding:0 0 .06in;font-size:23pt}
+ .lede{font-size:12pt}h3{font-size:13pt;break-after:avoid}
+ .k{background:#fff;box-shadow:inset 0 0 0 1px #6d675f}
+ .do{border:1px solid var(--line);padding:.15in}.do ol li::before{background:#fff;box-shadow:inset 0 0 0 1.5px #111}
+ .do,.bank,.five div,tr,.scrs figure,.fig,.keep,.pg,.fxs div{break-inside:avoid}
+ .pg{grid-template-columns:1.9in minmax(0,1fr);gap:.22in;padding:.14in 0}.pg .how{color:#111}
+ .scr,.fig image{filter:invert(1) hue-rotate(180deg)}.fig.panel svg{max-width:6.4in;margin:0 auto}
+ .fig.panel :is(rect,circle){fill:#fff;stroke:#6d675f;stroke-width:1.5}.fig.panel circle{stroke-width:2.5}.fig.panel rect[fill="#5b4a3a"]{fill:#e4e1dc}.fig.panel text{fill:#111}
+ .lede,.pg .how{break-after:avoid}.five{display:block;break-inside:auto!important}.five div{padding:.11in 0}p,li{break-inside:avoid}svg.wide rect{fill:#fff;stroke:#6d675f;stroke-width:1.5}.scr{width:1.9in;height:1.9in;box-shadow:0 0 0 1px #111;background:#000}.scrs figure{width:2.1in}
+ .banks{grid-template-columns:repeat(3,minmax(0,1fr));gap:.2in}.bank .names{color:#222}
+ table{font-size:9.8pt}th,td{padding:.05in .14in .05in 0}
+ .tall b{color:#111}
+ .steps.pair{grid-template-columns:1fr 1fr;gap:.14in}.do{gap:.09in}.do ol{gap:.05in}.do .ok{padding-top:.08in;color:#111}.do .ok b{color:var(--c)}
+ .fig.cables{padding:0;max-width:3.7in;margin:0 auto}.fig.cables .bx{fill:#fff}.fig.cables text{fill:#111}
+ .nums{break-inside:avoid}.stay{break-after:avoid}.nums table{font-size:9.5pt}.nums th,.nums td{padding:.035in .16in .035in 0}
+}
+"""
 
 
 def main():
@@ -263,6 +313,22 @@ def main():
             f.write_text(p, encoding="utf-8")
             subprocess.run(["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "--headless=new", "--no-pdf-header-footer", "--virtual-time-budget=8000",
                             f"--user-data-dir={d}/chrome", f"--print-to-pdf={HERE / 'RetroModern-Manual.pdf'}", f.as_uri()], check=True, capture_output=True)
+            # (Dec 30) the same for a printer: letter pages, white, the pictures of the screen with light grounds, little ink
+            i = p.index("/* the PDF: phone-shaped pages")
+            q = p[:i] + PAPER + p[p.index("</style>", i):]
+            q = q.replace('<p class="meta">', '<p class="meta">The pictures of the screen are light here to save ink. On the FM-1 they are dark, and light where they are dark here. ', 1)
+            f.write_text(q, encoding="utf-8")
+            subprocess.run(["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "--headless=new", "--no-pdf-header-footer", "--virtual-time-budget=8000",
+                            f"--user-data-dir={d}/chrome", f"--print-to-pdf={HERE / 'RetroModern-Manual-Print.pdf'}", f.as_uri()], check=True, capture_output=True)
+            # (Dec 30) the chapter about other gear on its own, for a printer
+            m = q[q.index('<section id="midi"'):]
+            m = m[:m.index("</section>") + 10].replace("<h2>Play with other gear</h2>", "<h2>Connect and play</h2>", 1)
+            q = q[:q.index('<header class="hero">')] + f'''<header class="hero"><div class="hero-in"><h1>MIDI guide</h1>
+<p class="tag">RetroModern for the FM-1 and the SMK-37</p><p class="meta">For version {VERSION} on the FM-1. {DATE}. It is also a chapter of the manual.</p></div></header><div class="shell"><main>{m}</main></div></body></html>'''
+            q = q.replace("</style>", "@media print{@page{margin:.5in .6in}body{font-size:9.9pt;line-height:1.4}.hero h1{font-size:25pt}.hero .tag{font-size:12.5pt}.band h2{font-size:17pt}.lede{font-size:11pt}h3{font-size:12pt}.do{padding:.11in .13in}section>*+*{margin-top:.1in}.do p{max-width:none}table{font-size:9.3pt}th,td{padding-top:.04in;padding-bottom:.04in}}</style>", 1)
+            f.write_text(q, encoding="utf-8")
+            subprocess.run(["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "--headless=new", "--no-pdf-header-footer", "--virtual-time-budget=8000",
+                            f"--user-data-dir={d}/chrome", f"--print-to-pdf={HERE / 'RetroModern-MIDI-Guide.pdf'}", f.as_uri()], check=True, capture_output=True)
         print("RetroModern-Manual.pdf", (HERE / "RetroModern-Manual.pdf").stat().st_size)
 
 

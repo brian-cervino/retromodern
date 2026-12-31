@@ -553,9 +553,14 @@ static uint32_t ows_pack_count(const uint8_t *p)
 /* (Hyperlands, Dec 16, song mode: 64-bar songs, 10-20 full songs) the store moved into the user-sample area freed when
  * sampling went (0xA0000, 40 sectors, 160 KB; its last 80 KB, 0xC8000..0xDBFFF, kept for an asset pack). The first start
  * of this firmware copies the songs of the old area (0x97000, 8 sectors) over (ows_boot_pack); the old copy stays */
-#define OWS2_BASE_OLD 0x97000u
+#include "store_map.h"
+#if BOARD_SMK37
+#define OWS2_BASE_OLD SM_SONGS                   /* (the SMK-37 never had the old area: ows_boot_pack) */
+#else
+#define OWS2_BASE_OLD SM_SONGS_OLD
+#endif
 #define OWS2_NSEC_OLD 8u
-#define OWS2_BASE_NEW 0xA0000u
+#define OWS2_BASE_NEW SM_SONGS
 #define OWS2_NSEC 40u                           /* (the arrays' size; ows2_nsec the area being read) */
 static uint32_t ows2_base = OWS2_BASE_NEW, ows2_nsec = OWS2_NSEC;
 #define OWS2_SEC 4096u
@@ -723,7 +728,11 @@ static void ds_tidy(void)                               /* (main loop, before an
 }
 #endif
 #if FELUCCA_FLASH
+#if BOARD_SMK37                                 /* (a store that is not ours reads as erased: owner.c) */
+static int ows2_read(uint32_t off, void *d, uint32_t n) { if (ST_BLIND) { memset(d, 0xFF, n); return 0; } return st_read(ows2_base + off, d, n); }
+#else
 static int ows2_read(uint32_t off, void *d, uint32_t n) { return st_read(ows2_base + off, d, n); }
+#endif
 static int ows2_prog(uint32_t off, const void *src, uint32_t n) { return flash_ok && !own_held(OWN_MUSIC) ? st_prog(ows2_base + off, src, n) : -1; }
 static int ows2_erase(uint32_t sec) { return flash_ok && !own_held(OWN_MUSIC) ? st_erase(ows2_base + sec * OWS2_SEC) : -1; }
 #else                                           /* (host tests without the flash: a RAM image of the 8 sectors) */
@@ -1066,6 +1075,11 @@ static int song_load(uint32_t s)                       /* 0: loaded */
         ui_message("EMPTY SLOT");
         return 1;
     }
+#if FM1SK_UI
+    if ((ow_mout & 0x21u) == 0x21u && !song.g[G_CLOCK])
+        lk_out = (uint8_t)(s + 1u);                    /* (LINK: the other device loads it too, ow_link.c) */
+    lk_bad = 0;
+#endif
     n = ows2_get(s, ows2_buf());
     if (!n || ows_restore(ows2_buf(), n)) {
         ows2_done();
@@ -1152,17 +1166,24 @@ static int song_delete(uint32_t s)
     ows2_done();
     return 0;
 }
-/* the slot whose song is this record, byte for byte; OWS_N: none (project.c autosave_boot) */
+/* the slot whose song is this record, byte for byte; OWS_N: none (project.c autosave_boot). But for the track selected,
+ * CLOCK IN and a tempo followed (Dec 30: they are no change to the song, project.c proj_changed) */
 static uint32_t song_same(const uint8_t *r, uint32_t n)
 {
-    uint32_t s, i;
+    uint32_t s, i, g = 8u + PROJ_NAME_LEN;
     uint8_t *b = ows2_buf();
     ows2_init();
     for (s = 0; s < OWS_N; s++) {
         uint32_t l = 0;
         for (i = 0; i < ows2.s[s].n; i++)
             l += ows2.s[s].len[i];
-        if (ows2_has(s) && l == n && ows2_get(s, b) == n && !memcmp(b, r, n))
+        if (!ows2_has(s) || l != n || ows2_get(s, b) != n)
+            continue;
+        b[7] = r[7];
+        memcpy(b + g + 2u * G_CLOCK, r + g + 2u * G_CLOCK, 2);
+        if (r[g + 2u * G_CLOCK])
+            memcpy(b + g + 2u * G_BPM, r + g + 2u * G_BPM, 2);
+        if (!memcmp(b, r, n))
             break;
     }
     ows2_done();
@@ -1230,7 +1251,7 @@ static void ows_boot_pack(uint32_t i)
     uint8_t h[4];
     if (i)
         return;
-    if (!OWN_IS_HL) {                                  /* (the old area is Hyperlands' and Felucca's: another
+    if (!OWN_IS_HL || BOARD_SMK37) {                   /* (the old area is Hyperlands' and Felucca's: another
                                                         * firmware neither reads nor clears it) */
         ows2.ready = 0;
         ows2_init();

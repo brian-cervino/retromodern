@@ -62,6 +62,8 @@ Visuals move with the music and with every key you press. Choose LANES, PIVOT, D
 
 To go back, download M-VAVE's own firmware (V15 or V16) and choose the file on the same page. Save a backup of your RetroModern songs before you do.
 
+**Playing on an SMK-37?** RetroModern runs there too, with its own layout for the pads and faders. Get it for the Pro or the Elite on the [SMK-37 page](https://brian-cervino.github.io/retromodern/smk37/). It was made on a Pro, so if you have an Elite, try it and tell us how it goes.
+
 If an install stops halfway, unplug the cable, plug it back in and press **Install** again. If your FM-1 still won't start, you can bring it back with a small add-on board called [FM-1 Transporter](https://github.com/kurogedelic/FM-1-transporter).
 
 ## Work on a bigger screen
@@ -71,7 +73,9 @@ If an install stops halfway, unplug the cable, plug it back in and press **Insta
 
 ## Learn it
 
-The [manual](https://brian-cervino.github.io/retromodern/guide/) starts with your first song and covers every menu, sound and drum kit. There's a [PDF for your phone](https://brian-cervino.github.io/retromodern/guide/RetroModern-Manual.pdf) as well.
+The [manual](https://brian-cervino.github.io/retromodern/guide/) starts with your first song and covers every menu, sound and drum kit. There's a [PDF for your phone](https://brian-cervino.github.io/retromodern/guide/RetroModern-Manual.pdf) and one [to print](https://brian-cervino.github.io/retromodern/guide/RetroModern-Manual-Print.pdf) as well.
+
+To play the FM-1 from another keyboard, or keep two instruments in time, follow the [MIDI guide](https://brian-cervino.github.io/retromodern/guide/#midi).
 
 On the FM-1, tap GLO in any menu to see what its controls do.
 
@@ -111,4 +115,4 @@ The tape instruments and pianos are RetroModern's own. They are modeled on free 
 
 RetroModern was developed with the help of an AI coding assistant (code, tests and documentation). Its design, sounds and direction are the maintainer's.
 
-This is custom firmware with no warranty, and you use it at your own risk. M-VAVE and FM-1 are trademarks of their owners. RetroModern is not affiliated with, endorsed by or supported by M-VAVE.
+This is custom firmware with no warranty, and you use it at your own risk. M-VAVE, FM-1 and SMK-37 are trademarks of their owners. RetroModern is not affiliated with, endorsed by or supported by M-VAVE.

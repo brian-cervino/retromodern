@@ -10,6 +10,11 @@ felucca.fwsc (package). A release build (--release X.Y) writes felucca-X.Y.fwsc 
 release-X.Y/ with the package, the app, SHA256SUMS, the sample attribution and the licence files.
 See BUILDING.md for the toolchain and the SDK.
 
+BOARD=smk37 in the environment builds for the M-VAVE SMK-37 Pro instead of the FM-1, with MODEL=elite for the SMK-37 Elite
+(the same keyboard under another name, which its updater asks for): everything goes into build/smk37/, build/smk37-elite/
+(felucca-smk37.fwsc, felucca-smk37-X.Y.fwsc), with that keyboard's hardware layer (firmware/bsp-smk37), its own update
+loader and its flash layout. The FM-1's build takes no notice of any of it.
+
 The JieLi toolchain is Linux x86-64 only. JIELI_TOOLCHAIN points at it; on
 macOS (or with JIELI_DOCKER=1) each tool runs in a linux/amd64 container.
 """
@@ -28,7 +33,15 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1]
 FW = SRC / "firmware"
-OUT = SRC / "build"
+BOARD = os.environ.get("BOARD") or "fm1"      # fm1, or smk37 (above)
+if BOARD not in ("fm1", "smk37"):
+    raise SystemExit(f"BOARD={BOARD}: fm1 or smk37")
+SMK = BOARD == "smk37"
+MODELS = {"pro": ("SMK-37 Pro", ""), "elite": ("SMK-37 Elite", "-elite")}      # MODEL -> its name, its files' suffix
+if os.environ.get("MODEL", "pro") not in MODELS:
+    raise SystemExit(f"MODEL: {' or '.join(MODELS)}")
+SMK_NAME, SMK_SFX = MODELS[os.environ.get("MODEL", "pro")]
+OUT = SRC / "build" / f"smk37{SMK_SFX}" if SMK else SRC / "build"
 GEN = OUT / "gen"
 LDR = OUT / "loader"
 sys.path.insert(0, str(SRC / "tools"))
@@ -37,7 +50,7 @@ import lz4blk  # noqa: E402
 import style  # noqa: E402  (the style built)
 
 APP_XIP = 0x02000120                # app.bin offset 0 in the XIP map; the SPL jumps here
-APP_SLOT = fm1pkg_make.APP_SLOT
+APP_SLOT = fm1pkg_make.BOARDS[BOARD][0]
 LOADER_LOAD = 0x01C0A800
 LOADER_NAME = b"usb_hid_ota.bin"    # the file name the SPL looks for
 DOCKER_IMAGE = os.environ.get("JIELI_DOCKER_IMAGE", "debian:bookworm-slim")
@@ -51,8 +64,8 @@ SDK_SHA256 = {
     "cfg/eq_cfg_hw.bin": "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d",
 }
 
-PRODUCT = "FM-1_900"                # package identity of a plain build
-RELEASE_PRODUCT = json.loads(style.path("site.json").read_text()).get("number")
+PRODUCT = f"{SMK_NAME}_900" if SMK else "FM-1_900"      # package identity of a plain build
+RELEASE_PRODUCT = json.loads(style.path("site.json").read_text()).get("number_smk37" + SMK_SFX.replace("-", "_") if SMK else "number")
                                     # .. of every release: the firmware's own number, the same from version to version
                                     # (site.json; one that no other firmware on The Firmware Hub has. Hyperlands'
                                     # FM-1_4857: Felucca's scheme, FM-1_9XY, made 1.1 another firmware's FM-1_911)
@@ -161,7 +174,11 @@ def ldr_wrap(image):
 
 # The hardware layer: firmware/hal (Felucca's own, while it moves) first, then felucca-bsp (the submodule
 # firmware/bsp, MPL-2.0): its chip layer and the FM-1's board code. A file in hal/ wins over the BSP's.
-HAL_DIRS = (FW / "hal", FW / "bsp" / "chip", FW / "bsp" / "boards" / "fm1")
+# The SMK-37: firmware/bsp-smk37, the same BSP's newer branch that has that keyboard (its board before its chip layer: the
+# board's flash map must be the one found), and nothing of hal/, which is the FM-1's.
+BSP = FW / ("bsp-smk37" if SMK else "bsp")
+HAL_DIRS = ((BSP / "boards" / "smk37", BSP / "chip") if SMK else
+            (FW / "hal", FW / "bsp" / "chip", FW / "bsp" / "boards" / "fm1"))
 HAL_INC = [f"-I{d.relative_to(SRC)}" for d in HAL_DIRS]
 
 
@@ -173,6 +190,9 @@ def build_loader():
     LDR.mkdir(parents=True, exist_ok=True)
     src = FW / "loader"
     flags = [*CFLAGS, *HAL_INC, "-Ifirmware/src"]
+    if SMK:                         # the BSP's loader: it knows this keyboard, and refuses a package made for another
+        src = BSP / "loader"
+        flags = [*CFLAGS, *HAL_INC, "-DLDR_SMK37", f'-DLDR_MODEL="{SMK_NAME}"']
     tc_all(("cc", "-c", src / "crt0_ldr.S", "-o", LDR / "crt0_ldr.o"),
            ("cc", *flags, "-c", src / "loader.c", "-o", LDR / "loader.o"))
     elf = LDR / "loader.elf"
@@ -200,12 +220,18 @@ def build_loader():
 
 # ---- app
 
+SMK_MEMORY = {"RAMTEXT": -96, "RAM": 352, "POOL": -256}
+
+
 def style_ld():
     """OUT/app.ld: firmware/app.ld with the style's own borders (its memory.json: bytes more or less for RAMTEXT, RAM and
     POOL, the same SRAM one after another, so they add up to nothing). A style without the file: app.ld as it is"""
     t, f = (FW / "app.ld").read_text(), style.path("memory.json")
     move = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
     names = ("RAMTEXT", "RAM", "POOL")
+    if SMK:                         # its panel (37 keys, 16 pads and their factory curves) takes more, no key pressure less
+        for n, v in SMK_MEMORY.items():
+            move[n] = move.get(n, 0) + v
     if set(move) - set(names) or sum(move.values()) or any(v % 32 for v in move.values()):
         raise SystemExit(f"{f}: RAMTEXT, RAM and POOL, in steps of 32 bytes, adding up to 0")
     at = 0
@@ -216,6 +242,10 @@ def style_ld():
         if k != 1:
             raise SystemExit(f"app.ld: no {n}")
         at += move.get(n, 0)
+    if SMK:                         # its app slot is longer
+        t, k = re.subn(r"(XIP\s*\(rx\)\s*:\s*ORIGIN = 0x02000120, LENGTH = )0x8DFBC", rf"\g<1>{APP_SLOT:#x}", t)
+        if k != 1:
+            raise SystemExit("app.ld: the XIP line was not found")
     (OUT / "app.ld").write_text(t)
 
 
@@ -238,12 +268,15 @@ OPT = "-O2" if os.environ.get("FM1SK_O2") != "0" else "-Os"
 
 
 def build_app():
-    flags = [OPT if f == "-Os" else f for f in CFLAGS] + FPU + [*HAL_INC, "-Ifirmware/src", "-Ibuild/gen",
+    flags = [OPT if f == "-Os" else f for f in CFLAGS] + FPU + [*HAL_INC, "-Ifirmware/src", f"-I{GEN.relative_to(SRC)}",
                                                                 "-DFM1SK_RT=1", "-DFM1SK_UI=1", "-DFM1SK_SONG=1"]
     # (Dec 21: the name a computer shows for the FM-1, MIDI and audio: the style's; "FM-1" kept in it, so
     # every FM-1 tool (the installer, the official one back to stock) still finds it)
     usb = json.loads(style.path("site.json").read_text())["name"]
-    flags.append(f'-DFELUCCA_USB_PRODUCT="{usb} FM-1"')
+    flags.append(f'-DFELUCCA_USB_PRODUCT="{usb} {"SMK-37" if SMK else "FM-1"}"')
+    if SMK:
+        flags.append("-DBOARD_SMK37=1")
+        flags.append(f'-DSMK_MODEL="{SMK_NAME}"')
     flags += style.cflags()                            # the style built: styles/<STYLE>/style.h (sk_rt.c: the device's 64-bit divides; Dec 17: the screen's
                                                                 # start-up speed no longer set here: firmware/bsp is left as its source, and lcd.c sets the running speed, LCD_BAUD)
     for flag in ("FELUCCA_FLASH", "FELUCCA_OTA", "FELUCCA_OTA_DRYRUN", "FELUCCA_OTA_RAMONLY", "FELUCCA_CDC",
@@ -444,21 +477,24 @@ def main():
     ap.add_argument("--release", metavar="X.Y", help="release build: the style's own number (site.json), version string vX.Y")
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
     a = ap.parse_args()
-    name = "felucca.fwsc"
+    stem = f"felucca-smk37{SMK_SFX}" if SMK else "felucca"
+    name = f"{stem}.fwsc"
     if a.release:                   # one digit each
         m = re.fullmatch(r"(\d)\.(\d)(?:\.\d){0,2}(-[A-Za-z0-9]+)?", a.release)
         if not m:
             raise SystemExit(f"--release {a.release}: use X.Y, X.Y.Z, X.Y.Z.W or X.Y-suffix, one digit each")
-        if not re.fullmatch(r"FM-1_\d{4}", RELEASE_PRODUCT or ""):
+        if SMK and not re.fullmatch(SMK_NAME + r"_9\d\d", RELEASE_PRODUCT or ""):
+            raise SystemExit(f"a release for the {SMK_NAME} needs its number, \"{SMK_NAME}_9NN\", in the style's site.json")
+        if not SMK and not re.fullmatch(r"FM-1_\d{4}", RELEASE_PRODUCT or ""):
             raise SystemExit("a release needs this firmware's own number: \"number\": \"FM-1_NNNN\" in the style's site.json")
         PRODUCT = RELEASE_PRODUCT
         VERSION = "v" + a.release.lower()      # e.g. v1.0, v1.1-rc1
-        name = f"felucca-{a.release}.fwsc"
+        name = f"{stem}-{a.release}.fwsc"
     if not (FW / "engines" / "src" / "felucca_engine.h").exists():
         raise SystemExit("firmware/engines is empty: the Felucca-Engines submodule "
                          "(git submodule update --init, or clone with --recurse-submodules)")
-    if not (FW / "bsp" / "chip" / "fm1_cc.h").exists():
-        raise SystemExit("firmware/bsp is empty: the felucca-bsp submodule "
+    if not (BSP / "chip" / "fm1_cc.h").exists():
+        raise SystemExit(f"firmware/{BSP.name} is empty: the felucca-bsp submodule "
                          "(git submodule update --init, or clone with --recurse-submodules)")
     fm1pkg_make.SDK = a.sdk
     for rel, sha in SDK_SHA256.items():          # fail early without the SDK
@@ -481,7 +517,7 @@ def main():
         print("  FAIL ", e)
     if errors:
         raise SystemExit("build: checks failed")
-    pkg = fm1pkg_make.ufw(fm1pkg_make.flash_image(img, fm1pkg_make.KEY), ota, PRODUCT)
+    pkg = fm1pkg_make.ufw(fm1pkg_make.flash_image(img, fm1pkg_make.KEY, BOARD), ota, PRODUCT)
     (OUT / name).write_bytes(pkg)
     att = SRC / "assets" / "samples-cc0" / "ATTRIBUTION.txt"
     if att.exists():
@@ -493,7 +529,7 @@ def main():
         rel = OUT / f"release-{a.release}"
         shutil.rmtree(rel, ignore_errors=True)
         (rel / "LICENSES").mkdir(parents=True)
-        app = f"felucca-{a.release}-app.bin"
+        app = f"{stem}-{a.release}-app.bin"
         (rel / name).write_bytes(pkg)
         (rel / app).write_bytes(img)
         (rel / "SHA256SUMS").write_text("".join(f"{hashlib.sha256(b).hexdigest()}  {n}\n"
@@ -504,7 +540,7 @@ def main():
             raise SystemExit("release: LICENSES/MIT-Felucca-Engines.txt is missing")
         if not (rel / "LICENSES" / "MPL-2.0-felucca-bsp.txt").exists():     # the hardware layer (bsp/)
             raise SystemExit("release: LICENSES/MPL-2.0-felucca-bsp.txt is missing")
-        shutil.copy(FW / "bsp" / "NOTICE", rel / "LICENSES" / "NOTICE-felucca-bsp.txt")   # its authors and origins
+        shutil.copy(BSP / "NOTICE", rel / "LICENSES" / "NOTICE-felucca-bsp.txt")   # its authors and origins
         for doc in ("LICENSE", "LICENSING.md"):
             shutil.copy(SRC / doc, rel / doc)
         if att.exists():

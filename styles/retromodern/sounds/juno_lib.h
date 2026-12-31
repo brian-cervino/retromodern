@@ -57,6 +57,6 @@ static const juno_ext_t JUNO_EXT[] = {
     {80, 0, 0, 1, 44, 0, 0, 0, 30, 0},
 };
 /* each program's level in the library's balance, dB (P_SGAIN: tools/level_library.py) */
-static const int8_t JUNO_LIBGAIN[JUNO_NLIB] = {7, 7, 5, -2, 6, 2, -6, 2, 4, -2, -4, 0, -4, 4, -1, 6, 4, 4, 7, 2, 9, -5, -5};
+static const int8_t JUNO_LIBGAIN[JUNO_NLIB] = {8, 7, 4, -2, 6, 3, -4, 4, 4, 0, -4, 2, -2, 5, -1, 6, 4, 4, 7, 4, 7, -3, -5};
 /* each program's stereo spread, 0..127 (P_SPRD: the bigger tone's, by category) */
 static const uint8_t JUNO_LIBSPRD[JUNO_NLIB] = {0, 0, 40, 70, 60, 80, 90, 70, 70, 110, 110, 80, 90, 90, 50, 40, 40, 20, 20, 50, 70, 100, 120};

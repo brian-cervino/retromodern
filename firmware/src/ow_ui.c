@@ -40,7 +40,9 @@ static const uint16_t LY_LIGHT[LY_N] = {STYLE_COLOURS_LIGHT};
 #define OW_MUTED OW_MUTE                                   /* a muted track in an ARRANGE row, beside those that play */
 /* the layers' darker and background colours (the prototype's LC .d / .bg) */
 static const uint16_t LY_DIM[LY_N] = {STYLE_COLOURS_DIM};
-static const uint16_t LY_BG[LY_N] = {STYLE_COLOURS_BG};
+static const uint16_t LY_BGC[LY_N] = {STYLE_COLOURS_BG};
+static const uint16_t LY_BGK[LY_N] = {0, 0, 0, 0, 0, 0};
+#define LY_BG (ow_bw ? LY_BGK : LY_BGC)                    /* (B & W: true black, this LCD shows a dark grey as murk) */
 #define HW_BAR OW_RGB(0x05, 0x07, 0x0a)
 #define HW_PHOS OW_RGB(0x7d, 0xff, 0xb0)
 #define HW_WHITE OW_RGB(0xe8, 0xec, 0xf2)
@@ -97,6 +99,11 @@ static uint32_t ow_world(void)
 /* (Dec 7: a firm tap of 0.3 s was a hold) every view held open: the HOLD setting,
  * as the layers (panel.c HOLD_MS, 0.5 s by default) */
 static uint32_t ow_hold_ms(void) { return HOLD_MS[settings_hold % 4u]; }
+#if BOARD_SMK37                             /* GLO's LONG PRESS sets every hold there; a press that is none is a tap */
+#define OW_LONG(ms) ow_hold_ms()
+#else
+#define OW_LONG(ms) (ms)
+#endif
 #define OW_SEQ_MS ow_hold_ms()           /* SEQ held this long (or a knob turned): the song view */
 #define OW_FOLLOW_MS 1000u               /* (Dec 15) SEQ follows the playing bar once the panel rests this long */
 
@@ -244,6 +251,17 @@ static void ow_slot_label(char *b, uint32_t s)             /* "U05" (b: 4 bytes)
 static uint32_t ow_len(void) { return (uint32_t)clamp(TSEL->p[P_SLEN], 1, TSTEP); }
 static uint32_t ow_nbars(void) { return (ow_len() + 15u) / 16u; }
 
+#if BOARD_SMK37                                            /* the pages' keys are the pads (smk_pads.c); the keys play, all 37 */
+#define OW_HELD smk_ui
+#define OW_NKEY KB_N
+#define OW_HIT(n, k) ((k) < 27u ? ((n) >> (k)) & 1u : (smk_oe >> ((k) - 27u)) & 1u)
+#define OW_KNOTE(t, k) smk_key_note(t, k)
+#else
+#define OW_HELD fm1_in.notes
+#define OW_NKEY 27u
+#define OW_HIT(n, k) (((n) >> (k)) & 1u)
+#define OW_KNOTE(t, k) kb_map(t, k)
+#endif
 /* the key of white place p (0..15) / black place p (0..10) */
 static uint32_t ow_key(uint32_t black, uint32_t p)
 {
@@ -284,6 +302,9 @@ static void ow_close(void)
  * keys are the step tools then) */
 static uint32_t ow_keys_mode(void)
 {
+#if BOARD_SMK37
+    return 0;
+#endif
     if (ow.srec || ((song.rec >> song.sel) & 1u) || ow.seq_view)   /* (Dec 26: the song view: they play, drums too) */
         return 0;
     if (drum_track(TSEL))                                  /* (Dec 28) PLAY: every key its drum (the lower ones were silent and
@@ -456,7 +477,7 @@ static void ow_black_holds(void)
         uint32_t t0 = ow.bk_t0[p], k = ow_key(1, p);
         if (!t0)
             continue;
-        held = (fm1_in.notes >> k) & 1u;
+        held = (OW_HELD >> k) & 1u;
         if (held && !(t0 & 2u) && fm1_ms - (t0 & ~3u) >= OW_HOLD_MS) {
             ow.bk_t0[p] |= 2u;                             /* the hold acts once */
             if (p == 8u) {
@@ -763,7 +784,7 @@ static void ow_drum_pend(void)
     if (ow.dpend < 0)
         return;
     k = ow_key(0, (uint32_t)ow.dpend % 16u);
-    if ((fm1_in.notes >> k) & 1u) {
+    if ((OW_HELD >> k) & 1u) {
         if (fm1_ms - ow.dpend_t0 >= OW_DHOLD_MS) {         /* held: selected */
             ow.sel = ow.dpend;
             ow.sel_lane = (uint8_t)ow_glane();
@@ -817,12 +838,12 @@ static void ow_write_keys(uint32_t notes)
     if (ow.sel < 0)                                        /* (Dec 23: a knob made the song shorter in this very pass: the cursor went) */
         ow.sel = (int16_t)(ow.bar * 16u);
     cur = (uint32_t)ow.sel;
-    for (k = 0; k < 27u; k++) {
+    for (k = 0; k < OW_NKEY; k++) {
         step_t *s = &t->step[cur];
         uint32_t n;
-        if (!((notes >> k) & 1u))
+        if (!OW_HIT(notes, k))
             continue;
-        n = kb_map(t, k);
+        n = OW_KNOTE(t, k);
         if (n > 127u)
             continue;
         if (s->time == ST_NOTE && s->n) {
@@ -856,7 +877,7 @@ static void ow_write_keys(uint32_t notes)
         ow.def_pitch = (uint8_t)n;
         ow.added = 1;
     }
-    if (ow.added && !(fm1_in.notes & ~kb_layer)) {         /* all let go: on by the step's length */
+    if (ow.added && !KB_ANY()) {         /* all let go: on by the step's length */
         uint32_t len = ow_len(), l = t->step[cur].time == ST_NOTE ? note_len(t, cur) : ow.def_len;
         ow.sel = (int16_t)((cur + l) % len);
         ow.bar = (uint8_t)((uint32_t)ow.sel / 16u);
@@ -968,6 +989,7 @@ static void ow_play_reset(void)
     ow.mute = ow.solo = 0;
     bend_off = 0;
     song.octave = ow.oct_free = 0;                         /* (.. and the keyboard's octave: a song does not hold it) */
+    ar_forget();                                           /* (.. and LOOP, and what was asked for next: ow_arr.c) */
     ow_quiet_apply();
 }
 /* (Dec 26)
@@ -1071,6 +1093,7 @@ static void ow_song_clear_tap(void)
         }
         ow.song_clr_ms = 0;
         ow_past_clear();
+        ar_forget();                                       /* (LOOP held a section that is gone) */
         arr_defaults();                                    /* (Dec 16: the arrangement goes with the song; its undo below
                                                             * brings it back: it is in the captured record) */
         ow.sel = -1;
@@ -1351,6 +1374,10 @@ static void ow_svl_input(uint32_t pressed)
     if ((pressed >> panel.btn[B_HOME]) & 1u)
         ow_pick_load(p);
 }
+#if BOARD_SMK37
+static int ow_save_on(void);
+static int ow_fx_on(void);
+#endif
 static void ow_seq_input(uint32_t pressed, uint32_t *notes, uint32_t lkeys, uint32_t *lytap, uint32_t lay)
 {
     uint32_t k, bseq = 1u << panel.btn[B_SEQ], others;
@@ -1403,6 +1430,13 @@ static void ow_seq_input(uint32_t pressed, uint32_t *notes, uint32_t lkeys, uint
         ow_close();
         return;
     }
+#if BOARD_SMK37
+    if (smk_mode == SMK_PERF || smk_mode == SMK_PERF2 || ow_fx_on() || ow_save_on()) {   /* (over SEQ: the keys only play, and
+                                                            * the pads are not its) */
+        *notes = 0;
+        lkeys = smk_e = smk_oe = 0;
+    }
+#endif
     if (lay)                                               /* a layer held (REC, FX ..): its keys and knobs */
         return;
     /* SEQ: held, the song view; let go, it stays open until a button is pressed (a rhythm picked loads then); REC and
@@ -1493,7 +1527,14 @@ static void ow_seq_input(uint32_t pressed, uint32_t *notes, uint32_t lkeys, uint
     if ((song.rec >> song.sel) & 1u)                       /* live recording: the keys play (and record) */
         return;
     if (!drum) {                                           /* (Dec 3) a synth track */
+#if BOARD_SMK37
+        for (k = 0; k < 27u; k++)                          /* SCALE held: the pads are the step tools */
+            if (((smk_e >> k) & 1u) && key_black(k))
+                ow_synth_black(key_place(k));
+        if (0) {
+#else
         if ((ui_btn >> panel.btn[B_SCL]) & 1u) {   /* SEL held: the black keys are the step tools */
+#endif
             for (k = 0; k < 27u; k++)
                 if (((*notes >> k) & 1u) && key_black(k)) {
                     ow_synth_black(key_place(k));
@@ -1516,6 +1557,9 @@ static void ow_seq_input(uint32_t pressed, uint32_t *notes, uint32_t lkeys, uint
         ow_black_holds();
         return;
     }
+#if BOARD_SMK37
+    *notes = smk_e;                                        /* the pads: the steps, SCALE held their tools (a key: smk_drum_pick) */
+#endif
     if (chain_busy() && *notes) {
         ui_message("STOP TO EDIT");
         *notes = 0;
@@ -1733,7 +1777,7 @@ static void ow_intro_line(int32_t xa, int32_t ya, int32_t xb, int32_t yb, uint16
  * our screens clear it (ow_theme), but the intro runs before them. It clears it first */
 #ifdef STYLE_LOOK
 static void in_frame(float t);
-static void ow_intro_begin(void) { ux.mono = 0; ux.gen++; lcd_fill(0, 0, 240, 240, lk_c16(PC_COL[PIC_DOTS][PG])); }
+static void ow_intro_begin(void) { ux.mono = 0; ux.gen++; lcd_fill(0, 0, 240, 240, lk_c16(PC_C(PIC_DOTS, PG))); }
 static void ow_intro_frame(uint32_t t) { in_frame((float)t); }
 #else
 static void ow_intro_begin(void)
@@ -1974,7 +2018,7 @@ static void ow_draw_roll(int32_t y0, int32_t h)
         cv_rect(x0 + 8, y0 + h / 2 - 28, cw * 16 - 16, 54, OW_GR(0x05, 0x07, 0x0a));
         ow_text_c(x0, cw * 16, y0 + h / 2 - 24, &AF_M, "No notes yet", HW_WHITE);
         ow_text_c(x0, cw * 16, y0 + h / 2 - 4, &AF_S, ow_rec_live() ? "Play keys: it records you" : ow.wr ? "Play keys: notes go in here" : "PLAY: the keys just play", HW_DIMT);
-        ow_text_c(x0, cw * 16, y0 + h / 2 + 10, &AF_S, "KNOB 2 moves, SEL: WRITE / PLAY", HW_DIMT);
+        ow_text_c(x0, cw * 16, y0 + h / 2 + 10, &AF_S, CN_K "2 moves, " CN_SEL ": WRITE / PLAY", HW_DIMT);
     }
 }
 
@@ -2074,7 +2118,7 @@ static void ow_svl_draw(void)
         str_cpy(n, ow_pick_rhy_name(p), sizeof n);
     str_cpy(b, "THEN LOADS ", sizeof b);
     str_cpy(b + str_len(b), n, sizeof b - str_len(b));
-    cv_text(28, 52, &AF_M, "SAVE", HW_WHITE);
+    cv_text(28, 52, &AF_M, CN_SAVE, HW_WHITE);
     if (ow_svl_slot() < OW_NSONG) {
         str_cpy(n, "SAVES IT AS ", sizeof n);              /* (where it goes: its own slot, or the first free one) */
         ow_slot_label(n + 12, ow_svl_slot());
@@ -2082,7 +2126,7 @@ static void ow_svl_draw(void)
         str_cpy(n, "SONGS FULL", sizeof n);
     cv_text(92, 54, &AF_S, n, HW_DIMT);
     cv_text(92, 68, &AF_S, b, HW_DIMT);
-    cv_text(28, 90, &AF_M, "HOME", HW_WHITE);
+    cv_text(28, 90, &AF_M, CN_HOME, HW_WHITE);
     cv_text(92, 92, &AF_S, "LOADS, LOSES CHANGES", HW_DIMT);
     cv_blit(0, 66);
     cv_begin(240, 20, OW_BLACK);
@@ -2483,7 +2527,7 @@ static void ow_draw_arrange(int32_t y0, int32_t h)
     }
     first = ow.arow > 4u ? ow.arow - 4u : 0u;              /* eight lines round the chosen row, then what its keys do */
     if (arr.nrow)                                          /* (Dec 29: nothing here said that a row can go) */
-        ow_text_c(0, 240, y0 + 38 + 8 * 17 + 2, &AF_S, "UPPER KEYS: 1 COPY, 2 DELETE", HW_DIMT);
+        ow_text_c(0, 240, y0 + 38 + 8 * 17 + 2, &AF_S, CN_ARR, HW_DIMT);
     for (i = first; i <= arr.nrow && i < first + 8u; i++) {
         int32_t y = y0 + 38 + (int32_t)(i - first) * 17;
         int sel = i == ow.arow;
@@ -2493,7 +2537,7 @@ static void ow_draw_arrange(int32_t y0, int32_t h)
             cv_text(10, y, &AF_S, "END", HW_DIMT);
             cv_text(60, y, &AF_S, arr.end == ARR_TOP ? "FROM TOP" : arr.end == ARR_NEXT ? "NEXT SONG" : "STOP", HW_WHITE);
             if (!arr.nrow)
-                cv_text_r(230, y, &AF_S, ow_arr_any() ? "KNOB 2: ADD A ROW" : "MAKE A SECTION FIRST", HW_DIMT, OW_BLACK);
+                cv_text_r(230, y, &AF_S, ow_arr_any() ? CN_K "2: ADD A ROW" : "MAKE A SECTION FIRST", HW_DIMT, OW_BLACK);
         } else {
             const arr_row_t *r = &arr.row[i];
 #ifdef STYLE_LOOK
@@ -2532,12 +2576,25 @@ static void ow_draw_arrange(int32_t y0, int32_t h)
                                                             * muted ones were there, and looked switched on) */
                 char t2[2] = {(char)('1' + k), 0};
                 int m = (r->mute >> k) & 1u;
+#if STYLE_ROW_PLAIN
+                const uint16_t mc = ow_bw ? 0xFFFFu : OW_MUTED;   /* (a style's choice: a white number plays, in a red box muted;
+                                                                   * B & W: black in a white one) */
+                if (m)
+                    cv_rect(164 + (int32_t)k * 16, y, 13, 13, mc);
+                cv_text_on(164 + (int32_t)k * 16 + (13 - text_w(&AF_S, t2)) / 2, y, &AF_S, t2, m && ow_bw ? 0u : 0xFFFFu, m ? mc : OW_BLACK);
+#else
                 uint16_t bg = m ? OW_MUTED : HW_WHITE;
+                if (m && ow_bw) {                          /* (B & W, without the red: an empty box) */
+                    cv_frame(164 + (int32_t)k * 16, y, 13, 13, OW_GR(0x7a, 0x7a, 0x7a));
+                    cv_text_on(164 + (int32_t)k * 16 + (13 - text_w(&AF_S, t2)) / 2, y, &AF_S, t2, OW_GR(0x9a, 0x9a, 0x9a), OW_BLACK);
+                    continue;
+                }
                 cv_rect(164 + (int32_t)k * 16, y, 13, 13, bg);
 #ifdef STYLE_LOOK
                 cv_free_text(171 + (int32_t)k * 16 - text_w(&AF_S, t2) / 2, y, &AF_S, t2, m ? HW_WHITE : OW_BLACK, bg, 13);
 #else
                 OW_ON(bg, ow_text_c(164 + (int32_t)k * 16, 13, y, &AF_S, t2, m ? 0xFFFFu : OW_BLACK));
+#endif
 #endif
             }
         }
@@ -2791,7 +2848,28 @@ static int ow_song_status(char *now, char *nxt)
 {
     const arr_row_t *r;
     const arr_sec_t *q;
-    uint32_t left, rr;
+#if BOARD_SMK37                                            /* (parts are played on the pads, with an arrangement or without) */
+    uint32_t left, rr, sn = ar_sec_now(), sq = ar_sec_next();
+#define OW_SNAME(x) ARR_NAMES[arr_sec(x)->name % ARR_NNAMES]
+    if (sq < ARR_NSEC || (song.playing && sn < ARR_NSEC && (ar_holds() || !ar.on))) {
+        str_cpy(now, song.playing && sn < ARR_NSEC ? OW_SNAME(sn) : song.playing ? "SONG" : OW_SNAME(sq), 12);
+        str_cpy(nxt, sq >= ARR_NSEC ? (ar_holds() ? "STAYS" : "") : song.playing ? "NEXT: " : "PLAY: FROM HERE", 16);
+        if (sq < ARR_NSEC && song.playing)
+            str_cpy(nxt + 6, OW_SNAME(sq), 12);
+        return 1;
+    }
+#else
+    uint32_t left, rr, sq = ar_sec_next();
+    if (sq < ARR_NSEC) {                                   /* a section asked for: from the next bar line, or from PLAY on */
+        uint32_t sn = ar_sec_now();
+        str_cpy(now, song.playing ? (sn < ARR_NSEC ? ARR_NAMES[arr_sec(sn)->name % ARR_NNAMES] : "SONG")
+                                  : ARR_NAMES[arr_sec(sq)->name % ARR_NNAMES], 12);
+        str_cpy(nxt, song.playing ? "NEXT: " : "PLAY: FROM HERE", 16);
+        if (song.playing)
+            str_cpy(nxt + 6, ARR_NAMES[arr_sec(sq)->name % ARR_NNAMES], 12);
+        return 1;
+    }
+#endif
     if (!song.playing || !ar.on)
         return 0;
     q = arr_sec(ar_cur_sec());
@@ -2853,7 +2931,7 @@ static void ow_cx_poll(void)
 {
     if (!ow_cx_t0)
         return;
-    if ((fm1_in.notes >> ow_cx_k) & 1u) {
+    if ((OW_HELD >> ow_cx_k) & 1u) {
         if (bend_all || fm1_ms - (ow_cx_t0 & ~1u) >= OW_CX_HOLD) {
             uint8_t a = TSEL->p[P_SLCR] ? (uint8_t)(1u + song.sel) : 0u;
             if (a != bend_all)
@@ -2957,7 +3035,7 @@ static uint32_t ow_home_btn(uint32_t lkeys, uint32_t pressed)
     uint32_t down = (ui_btn >> panel.btn[B_HOME]) & 1u, k, dur;
     ow_cx_poll();
     for (k = 0; k < 27u; k++)                              /* an effect's key let go: it ends */
-        if (((ow.thr >> k) & 1u) && !((fm1_in.notes >> k) & 1u)) {
+        if (((ow.thr >> k) & 1u) && !((OW_HELD >> k) & 1u)) {
             ow.thr &= ~(1u << k);
             if ((ow.thr_e[k] == OW_LP || ow.thr_e[k] == OW_HP) && ow_filter_keys()) {
                 uint32_t q;                                /* (another filter key still held: its filter) */
@@ -2982,7 +3060,12 @@ static uint32_t ow_home_btn(uint32_t lkeys, uint32_t pressed)
         ow.home_t0 = 0;
         return k ? BT_NONE : dur >= 700u ? BT_HOLD : BT_TAP;
     }
-    if (ow.mute_view && !ow.home_t0 && (pressed & ~(1u << panel.btn[B_PLAY]))) {   /* latched: a button closes it (PLAY:
+#if BOARD_SMK37                                            /* (SCALE: more of its pads; OCTAVE: the keys', they play) */
+#define OW_MUTE_KEEP (1u << panel.btn[B_PLAY] | 1u << panel.btn[B_SCL] | 1u << panel.btn[B_OCTDN] | 1u << panel.btn[B_OCTUP])
+#else
+#define OW_MUTE_KEEP (1u << panel.btn[B_PLAY])
+#endif
+    if (ow.mute_view && !ow.home_t0 && (pressed & ~OW_MUTE_KEEP)) {   /* latched: a button closes it (PLAY:
                                                             * the transport, the view stays: Dec 7) */
         ow.mute_view = 0;
         ui.force = 1;
@@ -3020,6 +3103,9 @@ static uint32_t ow_home_btn(uint32_t lkeys, uint32_t pressed)
 /* a hold view latched open (HOME's, SEQ's song view): the keys are its (seq.c: none sounds) */
 static int ow_keys_locked(void)
 {
+#if BOARD_SMK37
+    return 0;
+#endif
     return ow.mute_view && !UI_MENU && !ui.confirm && !name_on();
 }
 /* (Dec 26) the song view's keys play the track;
@@ -3027,7 +3113,7 @@ static int ow_keys_locked(void)
 static uint32_t ow_keys_own(void)
 {
     static uint32_t m;
-    if (!(ow.seq_view && ow.spg == 2u && ow_seq_on()))
+    if (BOARD_SMK37 || !(ow.seq_view && ow.spg == 2u && ow_seq_on()))
         return 0;
     if (!m) {
         uint32_t k;
@@ -3918,7 +4004,7 @@ static void ow_pg_input(uint32_t pressed, uint32_t lay)
         op.pg = OP_FX;
     if (lay)
         return;
-    {   /* (Dec 8) a drum track: the key played picks the drum ENV edits */
+    if (!BOARD_SMK37) {   /* (Dec 8) a drum track: the key played picks the drum ENV edits (the SMK-37: smk_drum_pick) */
         static uint32_t was;
         uint32_t now_k = fm1_in.notes, nw = now_k & ~was, q;
         was = now_k;
@@ -5501,6 +5587,30 @@ static void hw_bg(void)
 
 /* (Dec 16: OCT's bank box flickered over the world) rows of the world to the screen, except where the bank box
  * is: there only the columns either side of it go, row by row, so the box (sent once) stays whole */
+#if BOARD_SMK37                                            /* (either box: its own, the bank's) */
+static void smk_box_at(int32_t *r);
+static void ow_world_blit(const uint16_t *o, uint32_t y0, uint32_t rows)
+{
+    int32_t q[4];
+    uint32_t y;
+    smk_box_at(q);
+    for (y = 0; y < rows; y++) {
+        const uint16_t *r = o + y * FB_W;
+        uint32_t n = 1, x = (uint32_t)(q[0] + q[2]);
+        if (y0 + y < (uint32_t)q[1] || y0 + y >= (uint32_t)(q[1] + q[3])) {   /* (as many rows clear of it as follow) */
+            while (y + n < rows && (y0 + y + n < (uint32_t)q[1] || y0 + y + n >= (uint32_t)(q[1] + q[3])))
+                n++;
+            lcd_blit(0, y0 + y, FB_W, n, r);
+            y += n - 1u;
+            continue;
+        }
+        if (q[0])
+            lcd_blit(0, y0 + y, (uint32_t)q[0], 1, r);
+        if (x < FB_W)
+            lcd_blit(x, y0 + y, FB_W - x, 1, r + x);
+    }
+}
+#else
 static void ow_world_blit(const uint16_t *o, uint32_t y0, uint32_t rows)
 {
     uint32_t a, b, y;
@@ -5520,6 +5630,7 @@ static void ow_world_blit(const uint16_t *o, uint32_t y0, uint32_t rows)
     if (y0 + rows > b)
         lcd_blit(0, b, FB_W, y0 + rows - b, o + (b - y0) * FB_W);
 }
+#endif
 /* the families' colours and their light for the worlds: the style's (LY_COL, LY_LIGHT), in 8 bits a channel */
 #pragma push_macro("OW_RGB")
 #undef OW_RGB
@@ -5534,7 +5645,7 @@ static void hw_present(void)
 #else
     const uint8_t *fb = (const uint8_t *)(const void *)cv_px;
     uint8_t *bl = HW_BL;
-    uint32_t c, i, x, y, r0, rows;
+    uint32_t c, i, x, y, r0, rows, bw = ow_bw;
     int16_t brow[HW_BW * 3];
     for (c = 0; c < 256u; c++) {                           /* each layer: black, its colour (24), its light (28), white */
         uint32_t fam = c >> 5;
@@ -5624,7 +5735,14 @@ static void hw_present(void)
                     v = v > 255 ? 255 : v;
                     ch[i] = (v * f) >> 8;
                 }
-                {                                          /* a 4 x 4 ordered dither: dark gradients without steps */
+                if (bw) {                                  /* (B & W: the brightest of the three, dithered to 32 greys) */
+                    static const uint8_t BY[16] = {0, 4, 1, 5, 6, 2, 7, 3, 1, 5, 0, 4, 7, 3, 6, 2};   /* (below, halved) */
+                    int32_t m = ch[0] > ch[1] ? ch[0] : ch[1];
+                    m = ch[2] > m ? ch[2] : m;
+                    m = m < 8 ? 0 : (m + BY[(y & 3u) * 4u + (x & 3u)]) >> 3;
+                    m = m > 31 ? 31 : m;
+                    out[x] = swap16((uint16_t)(m << 11 | m << 6 | m >> 4 << 5 | m));
+                } else {                                   /* a 4 x 4 ordered dither: dark gradients without steps */
                     static const uint8_t BY[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
                     int32_t d = BY[(y & 3u) * 4u + (x & 3u)], r5, g6, b5;
                     if (ch[0] + ch[1] + ch[2] < 24)        /* near black: black (no dither specks in the night) */
@@ -5654,7 +5772,8 @@ static void hw_top(void)
     int32_t sx = 6, batt;
     uint32_t bar = song.playing ? TSEL->seq_idx / 16u % (ow_nbars() ? ow_nbars() : 1u) + 1u : 1u, rec = song.rec != 0u || ow.srec, sig, sl;
     char snow[24], snext[24];
-    int songs = ow_song_status(snow, snext);              /* (Dec 16) a song playing: where it is, what comes */
+    int songs = song.playing && ow_song_status(snow, snext);   /* (Dec 16) a song playing: where it is, what comes (stopped:
+                                                            * its name and tempo; hold HOME says where PLAY starts) */
     uint32_t tl = songs && arr_song() && !ar.loop ? ar_done() * 4u + (TSEL->seq_idx % 16u) / 4u + 1u : 0u;   /* (round 2:
                                                             * the timeline strip, a beat at a time) */
     if (ow_mute_on())                                      /* (round 2: hold HOME shows now / next large itself) */
@@ -5757,7 +5876,7 @@ static void hw_top(void)
         cv_rect(0, 0, 18, HW_Y0, pg_trk(song.sel));
         cv_free_text(9 - text_w(&AF_S, b) / 2, 2, &AF_S, b, pg_on(song.sel), pg_trk(song.sel), 18);
         cv_free_text(24 + PG_BKW, 2, &AF_S, nm2, OW_FULL, OW_BLACK, nw);
-        cv_rect(24, 5, 8, 8, pg_bank(ow_trk_cat(TSEL)));   /* its sound bank's colour */
+        if (PG_BKW) cv_rect(24, 5, 8, 8, pg_bank(ow_trk_cat(TSEL)));   /* its sound bank's colour */
 #else
         cv_rect(0, 0, zw, HW_Y0, LY_BG[l]);
         cv_text(5, 2, &AF_S, b, LY_COL[l]);
@@ -5835,7 +5954,7 @@ static void hw_strip(void)
         }
         ow_text_c(x, 12, 4, &AF_S, b, !a ? OW_GR(0x2a, 0x33, 0x3d) : on ? OW_FULL : sel ? LY_LIGHT[li] : LY_DIM[li]);
         if (((ow.solo >> i) & 1u) || (!a && !ow.solo))
-            cv_rect(x + 2, 19, 8, 2, ((ow.solo >> i) & 1u) ? OW_GREEN : OW_MUTE);
+            cv_rect(x + 2, 19, 8, 2, ((ow.solo >> i) & 1u) ? OW_GREEN : ow_bw ? OW_RGB(0x5a, 0x5a, 0x5a) : OW_MUTE);
     }
     right = 240;
     for (i = 0; i < n; i++) {
@@ -5852,7 +5971,7 @@ static void hw_strip(void)
         right = pos[i];
     }
 #ifdef STYLE_LOOK
-    cv_rect(nx, 7, 8, 8, pg_bank(ow_trk_cat(t)));          /* its sound bank's colour */
+    if (PG_BKW) cv_rect(nx, 7, 8, 8, pg_bank(ow_trk_cat(t)));          /* its sound bank's colour */
     nx += PG_BKW;
 #endif
     cv_free_text(nx, 4, &AF_S, nm, LY_LIGHT[l], HW_BAR, right - nx - 6 > 40 ? right - nx - 6 : 40);
@@ -5914,8 +6033,9 @@ static void hw_home_off(void)
                 const char *m = solo ? "SOLO" : "MUTE";
                 int32_t w = ow_text_sp_w(&AF_S, m, 1) + 10;
                 right = 230 - w;
-                cv_rect(right, y + 15, w, 15, solo ? OW_GREEN : OW_MUTE);
-                ow_text_sp(right + 5, y + 16, &AF_S, m, OW_FULL, 1);
+                uint16_t mc = ow_bw ? 0xFFFFu : solo ? OW_GREEN : OW_MUTE;
+                cv_rect(right, y + 15, w, 15, mc);
+                OW_ON(mc, ow_text_sp(right + 5, y + 16, &AF_S, m, ow_bw ? 0u : OW_FULL, 1));
                 right -= 6;
             } else {                                       /* .. else its VOLUME */
                 const param_desc_t *d = track_desc(t, P_LEVEL);
@@ -6408,7 +6528,7 @@ static void hw_pstrip(void)
     } else if (op.pg == OP_LFO2)
         str_cpy(cap, t->p[P_LTRIG] ? "NEVER RESTARTS" : "NOTES RESTART IT", sizeof cap);
     else if (op.pg == OP_LFO)
-        str_cpy(cap, !ow_lfo_depth(t) ? "DEPTH 0% = OFF" : "TAP LFO: NEXT PAGE", sizeof cap);
+        str_cpy(cap, !ow_lfo_depth(t) ? "DEPTH 0% = OFF" : "TAP " CN_LFO ": NEXT PAGE", sizeof cap);
     else if (op.pg == OP_NOTES) {                          /* (Dec 27) what the notes do, said once */
         uint32_t from = ow_nr_from(t, op.nrt);
         int32_t am = ow_nr_amt(t, op.nrt);
@@ -6419,7 +6539,7 @@ static void hw_pstrip(void)
     else if (op.pg == OP_ARP)
         str_cpy(cap, drum_track(t) ? "FOR SYNTH TRACKS" : !t->p[P_AMODE] ? "OFF \xb7 TURN MODE" : "HOLD KEYS TO PLAY IT", sizeof cap);
     else if (op.pg == OP_EDIT && ow_sy_param(t, P_E4))
-        str_cpy(cap, "TAP EDIT: NEXT PAGE", sizeof cap);
+        str_cpy(cap, "TAP " CN_EDIT ": NEXT PAGE", sizeof cap);
     sig = str_hash(str_hash(op.pg * 977u + l + (uint32_t)ow.cpu_show * 31u + op.edit2 * 7u, ti), cap);
     if (!ui.force && sig == hw.sig_strip)
         return;
@@ -6814,6 +6934,23 @@ static void ow_pg_draw(void)
     }
 }
 
+#if BOARD_SMK37
+static int smk_fill_on(void);                              /* (smk_pads.c) */
+static const uint8_t SMK_PERF_HUE[8] = {SMK_C_TEAL, SMK_C_BLUE, SMK_C_YELLOW, SMK_C_PINK,   /* LP HP, the effects, FILL */
+                                        SMK_C_TEAL, SMK_C_VIOLET, SMK_C_ORANGE, SMK_C_PINK};   /* SWEEP REPEAT AGAIN TO END */
+#ifdef STYLE_LOOK
+#define OW_TRKC(k) pg_trk(k)                               /* a track's colour */
+#else
+#define OW_TRKC(k) LY_COL[ow_layer(ow_trk_cat(&trk[(k) & 3u]))]
+#endif
+/* a pad's place: lit, filled with its colour; else its colour's letters on a shade of it */
+static void smk_tile(int32_t x, int32_t y, int32_t w, int32_t h, const char *s, uint16_t c, uint32_t lit, uint32_t there)
+{
+    uint16_t bg = lit ? c : ux_mix(OW_BLACK, there ? c : OW_FULL, there ? 26 : 12);
+    cv_rect(x, y, w, h, bg);
+    OW_ON(bg, ow_text_c(x, w, y + (h - 14) / 2, &AF_S, s, lit ? OW_BLACK : there ? c : HW_DIMT));
+}
+#endif
 static void ow_mute_draw(void)                             /* hold HOME: the prototype's PERFORM (MUTE) */
 {
     char b[24];
@@ -6836,6 +6973,9 @@ static void ow_mute_draw(void)                             /* hold HOME: the pro
     sig = ow_hash(sig, song.playing ? TSEL->seq_idx : 0u);
     sig = ow_hash(sig, now / 90u);
     sig = ow_hash(sig, bend_off | (uint32_t)bend_all << 1);
+#if BOARD_SMK37
+    sig = ow_hash(sig, smk_seen);
+#endif
     if (!ui.force && sig == ow.sig_body)
         return;
     ow.sig_body = sig;
@@ -6903,6 +7043,33 @@ static void ow_mute_draw(void)                             /* hold HOME: the pro
             cv_rect(202, yy + 8, (int32_t)(30.0f * lv), 5, ux_mix(OW_RGB(0x10, 0x15, 0x1c), LY_COL[li], (int32_t)(40.0f + 60.0f * lv)));
 #endif
         }
+#if BOARD_SMK37
+        for (q = 0; q < 12u; q++) {                        /* the pads as they lie, in their colours: the parts (SCALE held:
+                                                            * the tracks alone), then the four beside the mutes */
+            static const char *const NM[2][4] = {{"LP", "HP", STYLE_EFFECT_TITLE, "FILL"}, {"SWEEP", "REPEAT", "AGAIN", "TO END"}};
+            uint32_t c = q & 3u, more = smk_seen == SMK_PERF2, on, off = 0, sn = ar_sec_now(), sq = ar_sec_next();
+            uint16_t col = q < 8u ? SMK_PAL[SMK_C_PART + q] : SMK_PAL[SMK_PERF_HUE[more ? 4u + c : c]];
+            char l1[8] = {ARR_LETTER[q % ARR_NSEC], 0};
+            if (more && q < 8u) {
+                if (q < 4u) {
+                    str_cpy(l1, "SOLO 1", sizeof l1);
+                    l1[5] = (char)('1' + q);
+                    smk_tile(4 + 58 * (int32_t)c, 114, 57, 20, l1, OW_TRKC(q), (ow.solo >> q) & 1u, 1);
+                }
+                continue;
+            }
+            if (q < 8u) {
+                off = !arr_sec_used(q);
+                on = q == sq ? (fm1_ms >> 8) & 1u : q == sn;
+            } else {
+                on = more ? (c == 0u ? (held >> 2) & 1u : c == 1u && ar.extra) : c < 2u ? (held >> c) & 1u
+                                 : c == 2u ? (bend_all || (!bend_off && ow_cx_any())) : smk_fill_on();
+                off = more && (c == 1u || c == 3u) && !arr_song();
+            }
+            smk_tile(q < 8u ? 4 + 29 * (int32_t)q : 4 + 58 * (int32_t)c, q < 8u ? 114 : 138, q < 8u ? 28 : 57, 20, q < 8u ? l1 : NM[more][c], col, on, !off);
+        }
+        if (0)
+#endif
         for (q = 0; q < OW_NTHR; q++) {                    /* the upper keys' eleven: FILTER RHYTHM on the first row, SPACE
                                                             * and STOP on the second, a family's cells together */
             static const uint8_t X0[OW_NTHR] = {4, 32, 60, 110, 150, 196, 4, 42, 94, 126, 188};   /* (Dec 16: LP HP SWEEP PREV
@@ -6956,6 +7123,10 @@ static void ow_mute_draw(void)                             /* hold HOME: the pro
                 ow_arr_time(m + str_len(m), ar_done());
                 str_cpy(m + str_len(m), " / ", sizeof m - str_len(m));
                 ow_arr_time(m + str_len(m), arr_bars());
+#if BOARD_SMK37
+            } else if (song.playing && ar.on) {            /* (the part, and the next, are above) */
+                str_cpy(m, CN_PERF, sizeof m);
+#endif
             } else if (song.playing && ar.on) {            /* (Dec 16) a LOOP */
                 char nw[24], nx[24];
                 ow_song_status(nw, nx);
@@ -6967,9 +7138,9 @@ static void ow_mute_draw(void)                             /* hold HOME: the pro
                 fmt_int(m + str_len(m), (int32_t)(cur % (nb ? nb : 1u)) + 1);
                 str_cpy(m + str_len(m), " OF ", sizeof m - str_len(m));
                 fmt_int(m + str_len(m), (int32_t)nb);
-                str_cpy(m + str_len(m), " \xb7 SEL FILL", sizeof m - str_len(m));
+                str_cpy(m + str_len(m), " \xb7 " CN_BARS, sizeof m - str_len(m));
             } else
-                str_cpy(m, "1-4 MUTE \xb7 5-8 SOLO \xb7 9-16 SECTIONS", sizeof m);
+                str_cpy(m, CN_PERF, sizeof m);
             ow_text_c(0, 240, yy + 10, &AF_S, m, held || bend_all ? LY_LIGHT[ow_layer(ow_trk_cat(TSEL))] : HW_DIMT);
         }
         cv_oy = 0;
@@ -7243,7 +7414,11 @@ static void ow_bank_over(uint32_t bx, uint32_t by)
 static int ow_bank_box(void)                               /* 1: it went, the page is to be drawn whole */
 {
     uint32_t octs = 1u << panel.btn[B_OCTDN] | 1u << panel.btn[B_OCTUP];
+#if BOARD_SMK37
+    cv_over = smk_over;                                    /* (that box and the SMK-37's own) */
+#else
     cv_over = ow_bank_over;
+#endif
     if (!ow.bank_t) {
         ow_bank_shown = 0;
         return 0;
@@ -7264,12 +7439,12 @@ static int ow_bank_box(void)                               /* 1: it went, the pa
 #endif
 
 /* ------------------------------------------------------------- GLO --- */
-/* GLO, the device's settings: ten pages of up to four settings, a knob each; tap GLO (or turn SELECT) for the
+/* GLO, the device's settings: twelve pages of up to four settings, a knob each; tap GLO (or turn SELECT) for the
  * next page; hold GLO: MIDI LEARN on / off (GLO held + SELECT: the tempo, as before). Felucca's MENU rows underneath
  * (menu_items.c: their values, names, steps, what a change does; saved as MENU saves them), the song's CLOCK IN, and
  * the actions (LEARN CLEAR, CLEAR ALL: Felucca's dialogs; CALIBRATION: its setup screen). INFO: what the device is
  * doing. Not yet: CLOCK OUT, NOTES OUT, SYNC START (new work) */
-enum { GK_NONE, GK_MENU, GK_G, GK_LEARN, GK_LCLEAR, GK_CLRALL, GK_CALIB, GK_OWP };   /* (GK_OWP: a bit of ow_prefs,
+enum { GK_NONE, GK_MENU, GK_G, GK_LEARN, GK_LCLEAR, GK_CLRALL, GK_CALIB, GK_OWP, GK_VEL, GK_BW };   /* (GK_OWP: a bit of ow_prefs,
                                                        * id its bit; bit 1 is NOTES OUT OFF: its ON is 0) */
 /* CLOCK OUT, NOTES OUT, SYNC START: a byte of the settings (DIGITAL's favourites row, bytes 15.. unused: favorites.c),
  * copied each pass to fx.c ow_mout */
@@ -7288,11 +7463,22 @@ enum { GK_NONE, GK_MENU, GK_G, GK_LEARN, GK_LCLEAR, GK_CLRALL, GK_CALIB, GK_OWP 
 #define OW_C1_MODE 0u
 #endif
 #define OWP_CPU2_SET 0x80u                                 /* (Dec 10) 2ND CORE's default (ON) applied once (main.c) */
+/* (Dec 31) SCREEN: B & W, every screen in white on black: a bit of ow_prefs; the SMK-37 has its VELOCITY there (GK_VEL), so
+ * the byte before it, which nothing used */
+#if BOARD_SMK37
+#define ow_bw_byte (favorites.factory[ENGI_DIGITAL][30])
+#define OW_GBW GK_BW, 0
+#define OWP_BW 0x01u
+#else
+#define ow_bw_byte ow_prefs
+#define OW_GBW GK_OWP, OWP_BW
+#define OWP_BW 0x08u
+#endif
 #define OWP_SERIAL_SET 0x40u                               /* (Dec 21) SERIAL's default (OFF) applied once (main.c) */
 typedef struct { uint8_t kind, id; const char *lb, *say; } ow_gi_t;
-#define OW_GLO_N 11u
+#define OW_GLO_N 12u
 static const char *const OW_GLO_PAGE[OW_GLO_N] = {"GUIDE", "AUDIO", "CLICK", "CLOCK", "MIDI", "CHANNELS", "CONTROL",
-                                                  "DISPLAY", "SYSTEM", "RESET", "INFO"};
+                                                  "SCREEN", "LEDS", "SYSTEM", "RESET", "INFO"};
 /* (Dec 18) GUIDE, GLO's
  * first page: what each screen's buttons, keys and knobs do, a topic at a time (KNOB 1), scrolled with KNOB 2; it opens
  * on the topic of the screen GLO was tapped from. Written from the manual: keep the two together.
@@ -7329,22 +7515,29 @@ static uint32_t ow_gd_here(void)
         return op.pg == OP_HOME ? GD_HOME : op.pg == OP_FX || op.pg == OP_DFX ? GD_FX : op.pg == OP_ARP || op.pg == OP_CHORD ? GD_ARP : GD_SOUND;
     return GD_BASICS;
 }
+#if BOARD_SMK37                                            /* (ui_input.c panel_setup: the FM-1's) */
+#define OW_GCAL {GK_NONE, 0, "", ""}
+#define OW_GVEL {GK_VEL, 0, "VELOCITY", "how hard keys and pads must be hit"}   /* (bits 3 and 4 of ow_prefs: fm1_vel_mode) */
+#else
+#define OW_GVEL {GK_NONE, 0, "", ""}
+#define OW_GCAL {GK_CALIB, 0, "CALIBRATE", "recalibrate the knobs and keys"}
+#endif
 static const ow_gi_t OW_GLO[OW_GLO_N][4] = {
     {{GK_NONE, 0, "", ""}, {GK_NONE, 0, "", ""}, {GK_NONE, 0, "", ""}, {GK_NONE, 0, "", ""}},   /* (GUIDE: its own) */
     {{GK_MENU, MI_LOWCUT, "SPK EQ", "tone of the built-in speaker"},
      {GK_MENU, MI_USB, "USB LVL", "USB audio: follows MASTER, or fixed"},
-     {GK_MENU, MI_TUNE, "TUNE", "fine-tune every track, in cents"}, {GK_NONE, 0, "", ""}},
+     {GK_MENU, MI_TUNE, "TUNE", "fine-tune every track, in cents"}, OW_GVEL},
     {{GK_MENU, MI_CLICK, "CLICK", "metronome: off, recording only, always"},
      {GK_MENU, MI_CLKLVL, "LEVEL", "click volume"},
      {GK_MENU, MI_COUNTIN, "COUNT-IN", "bars of click before recording"},
      {GK_OWP, 4, "SYNC", "the first key you play starts the song"}},
-    {{GK_G, G_CLOCK, "CLOCK IN", "follow another tempo (USB or TRS)"},
+    {{GK_G, G_CLOCK, "CLOCK IN", CN_CLKIN},
      {GK_OWP, 1, "CLK OUT", "send clock, start and stop to other gear"},
-     {GK_OWP, 2, "NOTE OUT", "each track's notes on its MIDI channel"}, {GK_NONE, 0, "", ""}},
+     {GK_OWP, 2, "NOTE OUT", "each track's notes on its MIDI channel"},
+     {GK_OWP, 0x20, "LINK", "load the same song number on both"}},
     {{GK_MENU, MI_MIDIIN, "MIDI IN", "which tracks incoming MIDI plays"},
      {GK_MENU, MI_MFOLLOW, "AUTO SEL", "a new MIDI channel selects its track"},
-     {GK_MENU, MI_SCRWAKE, "WAKE", "what wakes the screen"},
-     {GK_LEARN, 0, "LEARN", "turn a knob here, then a controller knob"}},
+     {GK_LEARN, 0, "LEARN", "turn a knob here, then a controller knob"}, {GK_NONE, 0, "", ""}},
     {{GK_MENU, MI_TCH1, "T1 CH", "track 1's MIDI channel"},
      {GK_MENU, MI_TCH2, "T2 CH", "track 2's MIDI channel"},
      {GK_MENU, MI_TCH3, "T3 CH", "track 3's MIDI channel"},
@@ -7353,10 +7546,12 @@ static const ow_gi_t OW_GLO[OW_GLO_N][4] = {
      {GK_MENU, MI_ACCEL, "ACCEL", "fast turns go further"},
      {GK_MENU, MI_LATCH, "FX LATCH", "PERFORM effects stay on"},
      {GK_MENU, MI_PREVIEW, "PREVIEW", "a step sounds as you edit it"}},
-    {{GK_MENU, MI_LEDS, "LEDS", "how the keys light"},
-     {GK_MENU, MI_SCLLED, "SCL LEDS", "the scale shown on the keys"},
+    {{OW_GBW, "B & W", "every screen in white on black"},
+     {GK_MENU, MI_ANIM, "ANIM", "screen animation"},
      {GK_MENU, MI_SCROFF, "SCR OFF", "the screen sleeps after this long"},
-     {GK_MENU, MI_ANIM, "ANIM", "screen animation"}},
+     {GK_MENU, MI_SCRWAKE, "WAKE", "what wakes the screen"}},
+    {{GK_MENU, MI_LEDS, "LEDS", CN_LEDS},
+     {GK_MENU, MI_SCLLED, "SCL LEDS", CN_SCLLEDS}, {GK_NONE, 0, "", ""}, {GK_NONE, 0, "", ""}},
     {{GK_MENU, MI_RESTORE, "RESTORE", "reopen the last song at power-on"},
      {GK_MENU, MI_HELP, "HELP", "a hint the first time a page opens"},
 #if FELUCCA_CPU2
@@ -7367,7 +7562,7 @@ static const ow_gi_t OW_GLO[OW_GLO_N][4] = {
      {GK_MENU, MI_SERIAL, "SERIAL", "the USB serial port (developers)"}},
     {{GK_LCLEAR, 0, "LEARN CLR", "forget every learned controller"},
      {GK_CLRALL, 0, "CLEAR ALL", "a new empty song (saved songs stay)"},
-     {GK_CALIB, 0, "CALIBRATE", "recalibrate the knobs and keys"}, {GK_NONE, 0, "", ""}},
+     OW_GCAL, {GK_NONE, 0, "", ""}},
     {{GK_NONE, 0, "", ""}, {GK_NONE, 0, "", ""}, {GK_NONE, 0, "", ""}, {GK_NONE, 0, "", ""}},
 };
 static int ow_glo_on(void) { return ow.glo && !UI_MENU && !ui.confirm && !name_on(); }
@@ -7393,6 +7588,18 @@ static void ow_glo_value(uint32_t pg, uint32_t k, char *b)
     case GK_OWP:
         str_cpy(b, ((ow_prefs & g->id) != 0) != (g->id == 2u) ? "ON" : "OFF", 14);
         break;
+#if BOARD_SMK37
+    case GK_BW:
+        str_cpy(b, (ow_bw_byte & OWP_BW) ? "ON" : "OFF", 14);
+        break;
+#endif
+#if BOARD_SMK37
+    case GK_VEL: {
+        static const char *const VM[4] = {"NORMAL", "LIGHTER", "HARDER", "FIXED"};
+        str_cpy(b, VM[(ow_prefs >> 3) & 3u], 14);
+        break;
+    }
+#endif
     case GK_LCLEAR:
         fmt_int(b, (int32_t)ml_count());
         str_cpy(b + str_len(b), " CC", 4);
@@ -7404,6 +7611,9 @@ static void ow_glo_value(uint32_t pg, uint32_t k, char *b)
         str_cpy(b, "-", 14);
     }
 }
+#if CRASH_LOG
+static uint8_t ow_crash_off;                               /* INFO shows the last crash first; K3 changes to its own lines */
+#endif
 static void ow_glo_knob(uint32_t k, int32_t s)
 {
     if (ow.glo_pg == 0u) {                                 /* GUIDE: KNOB 1 the topic, KNOB 2 the scroll */
@@ -7438,6 +7648,15 @@ static void ow_glo_knob(uint32_t k, int32_t s)
         return;
     }
 #endif
+#if CRASH_LOG
+    if (ow.glo_pg == OW_GLO_N - 1u && k == 2u && crash_log.count) {   /* (Dec 29) INFO: K3 */
+        ow_crash_off = s > 0;                              /* (right: INFO, left: the crash) */
+        dg.done = 0;
+        vc.done = 0;
+        ui.force = 1;
+        return;
+    }
+#endif
     if (ow.glo_pg == OW_GLO_N - 1u)                        /* (Dec 17, release) INFO's other knobs: nothing (the A/B
                                                             * switches TRIM, CORES ONE, STEREO VOICES OFF were for
                                                             * testing; ow_trim, c1_mode, ow_stv_off stay at their defaults) */
@@ -7461,6 +7680,21 @@ static void ow_glo_knob(uint32_t k, int32_t s)
         ow_prefs = (uint8_t)(((s > 0) != (g->id == 2u)) ? ow_prefs | g->id : ow_prefs & ~g->id);
         settings_later();
         break;
+#if BOARD_SMK37
+    case GK_BW:                                            /* (ow_glo_btn sees it, and draws all of it again) */
+        ow_bw_byte = (uint8_t)(s > 0 ? ow_bw_byte | OWP_BW : ow_bw_byte & ~OWP_BW);
+        settings_later();
+        break;
+#endif
+#if BOARD_SMK37
+    case GK_VEL: {                                         /* LIGHTER NORMAL HARDER FIXED, in that order on the knob */
+        static const uint8_t AT[4] = {1, 0, 2, 3};         /* (its own inverse) */
+        uint32_t v = AT[clamp((int32_t)AT[(ow_prefs >> 3) & 3u] + (s > 0 ? 1 : -1), 0, 3)];
+        ow_prefs = (uint8_t)((ow_prefs & ~0x18u) | v << 3);
+        settings_later();
+        break;
+    }
+#endif
     case GK_LCLEAR:
         if (ml_count())
             confirm_open(CF_LEARN_CLEAR, 0);
@@ -7496,14 +7730,18 @@ static void ow_glo_btn(uint32_t pressed)
     int32_t s;
     if (!(ui_btn & (1u << panel.btn[B_OCTDN] | 1u << panel.btn[B_OCTUP])))
         ow.oct_free = song.octave;                         /* (ow_presets_turn) */
-    ow_mout = (uint8_t)(ow_prefs & 7u);                    /* (GLO's MIDI out: fx.c, seq.c) */
+    ow_mout = (uint8_t)(ow_prefs & 0x27u);                   /* (GLO's MIDI out: fx.c, seq.c) */
+    if (ow_bw != ((ow_bw_byte & OWP_BW) != 0u)) {          /* SCREEN: B & W (gfx.c, lcd.c, hw_present): all of it again */
+        ow_bw = (ow_bw_byte & OWP_BW) != 0u;
+        ui.force = 1;
+    }
     {   /* EDIT held 0.5 s (SYNTH / SYNTH 2): its deep page (AMP or FILTER ENV, the one last used); held + SELECT: the
          * other; the release is no tap (EDIT tapped: the quick EDIT page) */
         uint32_t eb = 1u << panel.btn[B_EDIT], edown = (ui_btn & eb) != 0u;
         const engine_t *en = ENGINES[TSEL->eng_req % NENGINES];
         if (edown && !ow.ed_t0)
             ow.ed_t0 = OW_T0();
-        if (edown && !(ow.ed_t0 & 2u) && fm1_ms - (ow.ed_t0 & ~3u) >= 500u && !UI_MENU && !ui.confirm &&
+        if (edown && !(ow.ed_t0 & 2u) && fm1_ms - (ow.ed_t0 & ~3u) >= OW_LONG(500u) && !UI_MENU && !ui.confirm &&
             ((FM1SK_SY && (TSEL->eng_req % NENGINES == 13u || TSEL->eng_req % NENGINES == ENGI_GV)) ||
              en == &ENG_P600 || en == &ENG_JUNO || en == &ENG_JP || en == &ENG_FMINI)) {
             ow.ed_t0 |= 2u;
@@ -7626,6 +7864,77 @@ static void ow_gd_row(uint32_t n, const char *lb, const char *tx)
         cv_text(8, yy, &AF_S, lb, LY_COL[ow_gd_l]);
     cv_text(OW_GD_TX, yy, &AF_S, tx, HW_WHITE);
 }
+#if BOARD_SMK37
+/* "1.35 / 1.50 V": the core's and the regulator's volts from the levels (chip/fm1_sys.h: 0.93 V + 30 mV, 1.25 V + 50 mV) */
+static void ow_volts(char *b, uint32_t lv)
+{
+    const uint32_t v[2] = {93u + 3u * (lv & 15u), 125u + 5u * (lv >> 4)};
+    uint32_t i;
+    for (i = 0; i < 2u; i++) {
+        *b++ = (char)('0' + v[i] / 100u);
+        *b++ = '.';
+        *b++ = (char)('0' + v[i] / 10u % 10u);
+        *b++ = (char)('0' + v[i] % 10u);
+        str_cpy(b, i ? " V" : " / ", 4);
+        b += i ? 2 : 3;
+    }
+}
+#endif
+#if CRASH_LOG
+/* (Dec 29) the last crash as lines, a label and its value: the red screen (main.c fm1_fault) and INFO. Plain copies and
+ * digits only: it runs in the crash */
+#define OW_CRASH_N 9u
+static void ow_hex8(char *b, uint32_t v)
+{
+    uint32_t i;
+    for (i = 0; i < 8u; i++)
+        b[i] = "0123456789ABCDEF"[(v >> (28u - 4u * i)) & 15u];
+    b[8] = 0;
+}
+static char *ow_dec2(char *b, uint32_t v)
+{
+    b[0] = (char)('0' + v / 10u % 10u);
+    b[1] = (char)('0' + v % 10u);
+    b[2] = 0;
+    return b + 2;
+}
+static const char *ow_crash_line(uint32_t i, char *b)      /* b: 32 characters */
+{
+    static const char *const LB[OW_CRASH_N] = {"CRASH", "FIRMWARE", "CORES", "VEC", "PC", "EMU", "DBG", "RETS", "SP"};
+    const uint32_t v[6] = {crash_log.vec, crash_log.pc, crash_log.emu, crash_log.dbg, crash_log.rets, crash_log.sp};
+    if (i == 0u) {                                         /* "2, AFTER 1:04:09": how many since power-on, how long after the start */
+        uint32_t s = crash_log.ms / 1000u;
+        fmt_int(b, (int32_t)(crash_log.count > 999u ? 999u : crash_log.count));
+        str_cpy(b + str_len(b), ", AFTER ", 9);
+        fmt_int(b + str_len(b), (int32_t)(s / 3600u));
+        str_cpy(b + str_len(b), ":", 2);
+        str_cpy(ow_dec2(b + str_len(b), s / 60u % 60u), ":", 2);
+        ow_dec2(b + str_len(b), s % 60u);
+    } else if (i == 1u)
+        str_cpy(b, STYLE_NAME " " FELUCCA_VERSION, 32);
+    else if (i == 2u) {
+        str_cpy(b, crash_log.cores == 2u ? "2,  " : "1,  ", 5);
+        ow_volts(b + str_len(b), crash_log.supply);
+    } else
+        ow_hex8(b, v[(i - 3u) % 6u]);
+    return LB[i % OW_CRASH_N];
+}
+/* the red screen (main.c fm1_fault, in the crash): straight to the panel */
+static void ow_crash_screen(void)
+{
+    char b[32];
+    uint32_t i;
+    ow_bw = 0;                                             /* (red in B & W too: a photo of it is known at once) */
+    lcd_fill(0, 0, 240, 240, UI_CRASH_BG);                 /* fixed, outside the palettes */
+    draw_text_line(0, 8, 240, &AF_M, STYLE_NAME " CRASH", UI_CRASH_INK, UI_CRASH_BG, 1);
+    for (i = 0; i < OW_CRASH_N; i++) {
+        const char *lb = ow_crash_line(i, b);
+        draw_text_line(10, 36 + i * 19u, 74, &AF_S, lb, UI_CRASH_INK, UI_CRASH_BG, 0);
+        draw_text_line(84, 36 + i * 19u, 156, &AF_S, b, UI_CRASH_INK, UI_CRASH_BG, 0);
+    }
+    draw_text_line(0, 216, 240, &AF_S, "PLEASE TAKE A PHOTO", UI_CRASH_INK, UI_CRASH_BG, 1);
+}
+#endif
 static void ow_glo_draw(void)
 {
     ow_theme();                                            /* (the selected track's colour) */
@@ -7648,6 +7957,9 @@ static void ow_glo_draw(void)
 #endif
 #if defined(STYLE_CUT_LOG)
                            + cl.gen * 6151u + cl.on * 389u
+#endif
+#if CRASH_LOG
+                           + (crash_log.count * 2u + ow_crash_off) * 6151u
 #endif
                            + ow_dg_sig() * 31u + ow_vc_sig() * 37u + (vb_used() + 5u) / 10u * 11u + VB_BUDGET() * 3u + (uint32_t)song.g[G_CLOCK] * 13u + (uint32_t)ow_trim * 7919u + (uint32_t)OW_C1_MODE * 6007u + (uint32_t)ow_stv_off * 4099u + (uint32_t)OW_C1_ALIVE * 8191u + (uint32_t)OW_C1_WHY * 131u
                            + ((uint32_t)ow_cm.vc[0] | (uint32_t)ow_cm.vc[1] << 4 | (uint32_t)ow_cm.vc[2] << 8 | (uint32_t)ow_cm.vc[3] << 12) * 104729u
@@ -7689,6 +8001,9 @@ static void ow_glo_draw(void)
             } else
 #if defined(STYLE_CUT_LOG)
                 str_cpy(b, cl.on ? "K3 BACK: RESET" : "K1 CPU  K2 VOICES  K3 CUTS", 28);
+#elif CRASH_LOG
+                str_cpy(b, !crash_log.count ? "K1 CPU  K2 VOICES" : ow_crash_off || dg.done || vc.done ? "K1 CPU  K2 VOICES  K3 CRASH" : "K3 INFO",
+                        sizeof b);
 #else
                 str_cpy(b, "K1 CPU  K2 VOICES", 18);
 #endif
@@ -7703,7 +8018,13 @@ static void ow_glo_draw(void)
             /* CPU, each track's voices, the firmware first; the CPU test's table (ow_diag.c) under them in the others'
              * place, rows 16 px apart. (Dec 17, release: the TIME rows and the test switches out; LEARNED CLOCK
              * MIDI IN back) */
+            #if BOARD_SMK37
+#define OW_INFO_N 8u
+            static const char *const LB[8] = {"CPU", "VOICES", "FIRMWARE", "SONGS", "LEARNED", "CLOCK", "MIDI IN", "SUPPLY"};
+#else
+#define OW_INFO_N 7u
             static const char *const LB[7] = {"CPU", "VOICES", "FIRMWARE", "SONGS", "LEARNED", "CLOCK", "MIDI IN"};
+#endif
             uint32_t i, used = 0, tab = dg.run || dg.done, vtab = !tab && (vc.run || vc.done), ctab = 0;
 #if defined(STYLE_CUT_LOG)
             ctab = cl.on && !dg.run && !vc.run;
@@ -7716,6 +8037,16 @@ static void ow_glo_draw(void)
                     cv_text(8, 36 + (int32_t)i * 18, &AF_S, lb, HW_DIMT);
                     cv_text(84, 36 + (int32_t)i * 18, &AF_S, cb, hot_ ? OW_YELLOW : HW_WHITE);
                 }
+            }
+#endif
+#if CRASH_LOG
+            if (!tab && !vtab && crash_log.count && !ow_crash_off) {   /* (Dec 29) the last crash, until power-off */
+                ctab = 1;
+                for (i = 0; i < OW_CRASH_N; i++) {
+                    cv_text(8, 36 + (int32_t)i * 16, &AF_S, ow_crash_line(i, b), LY_COL[l]);
+                    cv_text(84, 36 + (int32_t)i * 16, &AF_S, b, HW_WHITE);
+                }
+                cv_text(8, 34 + (int32_t)OW_CRASH_N * 16, &AF_S, "PLEASE SEND US A PHOTO OF THIS", OW_YELLOW);
             }
 #endif
             for (i = 0; i < OW_NSONG; i++)
@@ -7744,7 +8075,7 @@ static void ow_glo_draw(void)
                 cv_text(84, 177, &AF_S, b, HW_WHITE);
             }
 #endif
-            for (i = 0; i < (ctab ? 0u : tab || vtab ? 9u : 7u); i++) {
+            for (i = 0; i < (ctab ? 0u : tab || vtab ? 9u : OW_INFO_N); i++) {
                 int32_t yy = 36 + (int32_t)i * 16;
                 if (vtab && i == 1u) {                     /* (Dec 21) the VOICE COST test: % of the CPU a voice */
                     cv_text(8, yy, &AF_S, "ONE VOICE", LY_COL[l]);
@@ -7782,7 +8113,7 @@ static void ow_glo_draw(void)
                     {
                         static const char *const WHY[6] = {"RESTART", "MISREAD", "LATE", "RESTART", "FAULT", "SILENT"};
                         str_cpy(b + str_len(b), OW_C1_ALIVE ? "%  2 CORES" : !(ui_prefs2 & (PREF_CPU2_ON >> 16)) ?
-                                "%  1 CORE: GLO" : "%  1 CORE: ", sizeof b - str_len(b));
+                                "%  1 CORE: " CN_GLO : "%  1 CORE: ", sizeof b - str_len(b));
                         if (!OW_C1_ALIVE && (ui_prefs2 & (PREF_CPU2_ON >> 16)))   /* (why: until power-off) */
                             str_cpy(b + str_len(b), WHY[OW_C1_WHY < 6u ? OW_C1_WHY : 0u], sizeof b - str_len(b));
                     }
@@ -7814,6 +8145,9 @@ static void ow_glo_draw(void)
                         fmt_int(b + str_len(b), (int32_t)OW_NSONG); break;
                 case 4: fmt_int(b, (int32_t)ml_count()); str_cpy(b + str_len(b), " knobs", 7); break;
                 case 5: str_cpy(b, song.g[G_CLOCK] ? "FOLLOWING" : "INTERNAL", sizeof b); break;
+#if BOARD_SMK37
+                case 7: ow_volts(b, supply.now); break;    /* as main.c raised them */
+#endif
                 default: str_cpy(b, menu_vname(MI_MIDIIN, menu_get(MI_MIDIIN)), sizeof b); break;
                 }
                 cv_text(84, yy, &AF_S, b, i == 0u && ow.cpu_show >= 1000u ? OW_YELLOW : HW_WHITE);
@@ -8012,7 +8346,7 @@ static void ow_fx_btn(uint32_t pressed)
         return;
     dur = fm1_ms - (ow.fx_t0 & ~1u);
     ow.fx_t0 = 0;
-    if (!ow.fx_combo && dur < 300u && !ow.fx_view)         /* tapped: the FX page (held: the view stays open); (Dec 26)
+    if (!ow.fx_combo && (BOARD_SMK37 || dur < 300u) && !ow.fx_view)         /* tapped: the FX page (held: the view stays open); (Dec 26)
                                                             * again on a drum track: one drum's own */
         ow_pg_open(!closing && ow_pg_on() && op.pg == OP_FX && drum_track(TSEL) ? OP_DFX : OP_FX);
 }
@@ -8296,21 +8630,55 @@ static void ow_arr_tidy(void)
         ui.force = 1;
     }
 }
+/* (LINK, ow_link.c) the song the other device has gone to, loaded here */
+static void lk_poll(void)
+{
+    uint32_t s = lk_slot;
+    int ok;
+    char b[24];
+    if (!s-- || lk_done || song.playing)
+        return;
+    ok = s == proj_cur_slot();                             /* (there already: as it is, changes and all) */
+    if (!ok && (s >= OW_NSONG || !ow_song_used(s))) {
+        str_cpy(b, "NO SONG ", sizeof b);
+        if (s < OW_NSONG)
+            ow_slot_label(b + 8, s);
+        ui_message(b);
+    } else if (!ok && proj_changed())
+        ui_message("SAVE THIS SONG FIRST");
+    else if (!ok)
+        ok = !ow_song_load(s);
+    if (lk_slot == s + 1u)                                 /* (another one told meanwhile: that one, next pass) */
+        lk_done = ok ? 1u : 2u;
+    ui.force = 1;
+}
+static uint32_t ow_next_ms;                                /* (LINK: the next song starts then, the other one ready too) */
 static void ow_next_poll(void)
 {
     uint32_t i, cur = proj_cur_slot();
+    lk_poll();
+    if (ow_next_ms && (song.playing || (int32_t)(fm1_ms - ow_next_ms) >= 0)) {
+        if (!song.playing)
+            transport_req = 1;
+        ow_next_ms = 0;
+    }
     if (!ar.gonext || song.playing || seq_counting())
         return;
     ar.gonext = 0;
+    if (lk_follows())                                      /* (the other one says which song, and when) */
+        return;
     if (proj_changed()) {
-        ui_message("SAVE FIRST: NEXT SONG SKIPPED");
+        ui_message("SAVE THIS SONG FIRST");
         return;
     }
     for (i = 1; i <= OW_NSONG; i++) {
         uint32_t sl = ((cur < OW_NSONG ? cur : OW_NSONG - 1u) + i) % OW_NSONG;
         if (sl != cur && ow_song_used(sl)) {
             ow_song_load(sl);
-            transport_req = 1;
+            if ((ow_mout & 0x21u) == 0x21u && !song.g[G_CLOCK])
+                ow_next_ms = (fm1_ms + LK_WAIT) | 1u;
+            else
+                transport_req = 1;
             ui.force = 1;
             return;
         }
@@ -8424,7 +8792,7 @@ static uint32_t ow_drum_trk(void)
 static void ow_fill_on(uint32_t k, uint32_t two)
 {
     if (!song.playing) {
-        ui_message("PLAY, THEN SEL: A FILL");
+        ui_message("PLAY, THEN " CN_SEL ": A FILL");
         return;
     }
     if (fl.st || fl.req || k >= NTRK)
@@ -8441,6 +8809,11 @@ static void ow_fill_on(uint32_t k, uint32_t two)
 
 /* SEL (Dec 2): tapped, a synth track's HOLD or a drum track's fill (ow_sel_tap); held 0.4 s on a drum track, a 2-bar
  * fill (a synth track: nothing). Felucca's SCL layer (the scales) no longer opens: the CHORD page has them */
+#if BOARD_SMK37                                            /* (held on SEQ, PERFORM it is for more of the pads) */
+#define OW_SEL_FILL2 (smk_mode == SMK_KEYS || smk_mode == SMK_FX)
+#else
+#define OW_SEL_FILL2 1
+#endif
 static void ow_sel_btn(uint32_t pressed)
 {
     static uint32_t t0;
@@ -8451,9 +8824,9 @@ static void ow_sel_btn(uint32_t pressed)
     }
     if ((down || (pressed >> panel.btn[B_SCL]) & 1u) && !t0)   /* (pressed: a tap within one long frame counts) */
         t0 = OW_T0();
-    if (down && !(t0 & 2u) && fm1_ms - (t0 & ~3u) >= 400u) {
+    if (down && !(t0 & 2u) && fm1_ms - (t0 & ~3u) >= OW_LONG(400u)) {
         t0 |= 2u;                                          /* held */
-        if (drum_track(TSEL))
+        if (drum_track(TSEL) && OW_SEL_FILL2)
             ow_fill_tap2(1);
     }
     if (!down && t0) {
@@ -8462,7 +8835,7 @@ static void ow_sel_btn(uint32_t pressed)
                                                             * fills stay on SEL on HOME and in PERFORM) */
                 ow.wr = !ow.wr;
                 ow.added = 0;
-                ui_message(!ow.wr ? "PLAY: KEYS JUST PLAY" : song.playing && !drum_track(TSEL) ? "WRITE: KEYS RECORD" : "WRITE: KEYS ADD NOTES");
+                ui_message(BOARD_SMK37 && drum_track(TSEL) ? (ow.wr ? CN_WRITE : CN_PLAY) : !ow.wr ? "PLAY: KEYS JUST PLAY" : song.playing && !drum_track(TSEL) ? "WRITE: KEYS RECORD" : "WRITE: KEYS ADD NOTES");
             } else {
                 (void)ow_sel_tap();
             }
@@ -8673,7 +9046,7 @@ static void ow_save_btn(uint32_t pressed)
     }
     if ((down || (pressed & bs)) && !sv.t0)                /* (pressed: a tap over within one long frame counts too) */
         sv.t0 = OW_T0();
-    if (down && !(sv.t0 & 2u) && !sv.view && fm1_ms - (sv.t0 & ~3u) >= 500u) {
+    if (down && !(sv.t0 & 2u) && !sv.view && fm1_ms - (sv.t0 & ~3u) >= OW_LONG(500u)) {
         sv.t0 |= 2u;                                       /* held: the menu */
         ow_sv_open();
     }
@@ -8744,12 +9117,21 @@ static void ow_save_draw(void)
             cv_oy = -yy;
             ow_text_c(0, 240, 6, &AF_S, sv.what == SV_SONG ? "SAVE SONG" : "SAVE SOUND", HW_DIMT);
             ow_text_c(0, 240, 30, &AF_M, own_who(), HW_WHITE);
+#if BOARD_SMK37
+            ow_text_c(0, 240, 50, &AF_M, "left songs on this keyboard", HW_WHITE);
+            ow_text_c(0, 240, 78, &AF_S, "They can't be opened here. To save yours,", HW_DIMT);
+            ow_text_c(0, 240, 94, &AF_S, "erase them. A computer can keep a copy.", HW_DIMT);
+            ow_text_c(0, 240, 126, &AF_S, sv.ask == 2u ? "PRESS BT: ERASES THEM, SAVES YOURS" : "TURN K1 TO ERASE, THEN PRESS BT",
+                      sv.ask == 2u ? OW_REC : HW_WHITE);
+            ow_text_c(0, 240, 144, &AF_S, "PATCH: GO BACK, KEEP THEM", HW_DIMT);
+#else
             ow_text_c(0, 240, 50, &AF_M, "music is on this FM-1", HW_WHITE);
             ow_text_c(0, 240, 78, &AF_S, "To save here, erase its songs and sounds.", HW_DIMT);
             ow_text_c(0, 240, 94, &AF_S, "Back them up on a computer first.", HW_DIMT);
-            ow_text_c(0, 240, 126, &AF_S, sv.ask == 2u ? "SAVE ERASES THEM, THEN SAVES" : "SAVE KEEPS THEM, SAVES NOTHING",
+            ow_text_c(0, 240, 126, &AF_S, sv.ask == 2u ? CN_SAVE " ERASES THEM, THEN SAVES" : CN_SAVE " KEEPS THEM, SAVES NOTHING",
                       sv.ask == 2u ? OW_REC : HW_WHITE);
-            ow_text_c(0, 240, 144, &AF_S, "KNOB 1: KEEP OR ERASE", HW_DIMT);
+            ow_text_c(0, 240, 144, &AF_S, CN_K "1: KEEP OR ERASE", HW_DIMT);
+#endif
             cv_oy = 0;
             cv_blit(0, (uint32_t)(HW_Y0 + yy));
         }
@@ -8793,7 +9175,7 @@ static void ow_save_draw(void)
         if (sv.what == SV_UNDO) {
             ow_text_c(0, 240, 60, &AF_M, "Put back the last", HW_WHITE);
             ow_text_c(0, 240, 80, &AF_M, "sound or pattern load", HW_WHITE);
-            ow_text_c(0, 240, 140, &AF_S, "SAVE UNDOES \xb7 HOME CANCELS", HW_WHITE);
+            ow_text_c(0, 240, 140, &AF_S, CN_SAVE " UNDOES \xb7 " CN_HOME " CANCELS", HW_WHITE);
         } else {
             if (sv.what == SV_SONG)
                 ow_slot_label(b, sv.slot);
@@ -8831,11 +9213,11 @@ static void ow_save_draw(void)
                 ow_text_c(0, 240, 100, &AF_S, b, HW_DIMT);
             }
 #ifdef STYLE_LOOK
-            { if (stop) { const char *m = "PLAYING: PRESS PLAY TO STOP FIRST"; pg_chip((240 - text_w(&AF_S, m) - 10) / 2, 139, m, OW_REC, lk.recon); } else ow_text_c(0, 240, 140, &AF_S, "SAVE SAVES \xb7 HOME CANCELS", HW_WHITE); }
+            { if (stop) { const char *m = "PLAYING: PRESS PLAY TO STOP FIRST"; pg_chip((240 - text_w(&AF_S, m) - 10) / 2, 139, m, OW_REC, lk.recon); } else ow_text_c(0, 240, 140, &AF_S, CN_SAVE " SAVES \xb7 " CN_HOME " CANCELS", HW_WHITE); }
 #else
-            ow_text_c(0, 240, 140, &AF_S, stop ? "PLAYING: PRESS PLAY TO STOP FIRST" : "SAVE SAVES \xb7 HOME CANCELS", stop ? T_REC : HW_WHITE);
+            ow_text_c(0, 240, 140, &AF_S, stop ? "PLAYING: PRESS PLAY TO STOP FIRST" : CN_SAVE " SAVES \xb7 " CN_HOME " CANCELS", stop ? T_REC : HW_WHITE);
 #endif
-            ow_text_c(0, 240, 158, &AF_S, "KNOB 3 / 4: THE NAME", HW_DIMT);
+            ow_text_c(0, 240, 158, &AF_S, CN_K "3 / " CN_K_ "4: THE NAME", HW_DIMT);
         }
         cv_oy = 0;
         cv_blit(0, (uint32_t)(HW_Y0 + y));
@@ -8846,3 +9228,6 @@ static void ow_save_draw(void)
     ow_kbar(lb, v, sv.what == SV_UNDO ? 14u : 0u);
 }
 #include "ow_rec.c"                                         /* (Dec 27) REC long-pressed: the RECORDING page */
+#if BOARD_SMK37
+#include "smk_pads.c"                                       /* the SMK-37's pads, faders and wheels */
+#endif

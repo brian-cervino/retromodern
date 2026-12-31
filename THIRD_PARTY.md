@@ -36,6 +36,16 @@ The firmware holds what was learned from them, not the recordings. [RetroModern'
 
 The visuals are RetroModern's own. They use math functions from [h1](https://github.com/jakehandy/h1) by Jake Handy (MIT, `firmware/src/ow_gfx.c`, license in `LICENSES/MIT-h1.txt`). The lettering is [Inter Tight](https://github.com/rsms/inter-tight) (SIL OFL 1.1).
 
+## The SMK-37
+
+| What | From | Author | License |
+| --- | --- | --- | --- |
+| The keyboard's hardware layer and its update loader, `firmware/bsp-smk37/` | [felucca-bsp](https://github.com/hugelton/felucca-bsp), branch `smk37-inhouse` | charlesvestal, keremimo and the authors in its `NOTICE` | MPL-2.0 |
+| The screen's voltages and brightness curves, in `firmware/src/lcd.c` | [smk37_open](https://github.com/m-vave/smk37_open) | M-VAVE | GPL-3.0 |
+| The order of the pads' lights, checked against it | [Felucca for the SMK-37](https://github.com/genkigenki/Felucca/tree/smk37) | makkuro (genkigenki) | GPL-3.0 |
+
+makkuro's guide [fm1-to-smk37](https://github.com/genkigenki/fm1-to-smk37) (CC BY-NC 4.0) told us how the two keyboards differ. None of its text is here.
+
 ## In this repository but not in the firmware
 
 These are part of the source shared with Hyperlands and Felucca. RetroModern's firmware leaves them out.

@@ -48,4 +48,47 @@ static int box(void)
     }
     return bad != 0;
 }
-int main(int c, char **v) { return c > 1 && atoi(v[1]) ? pages((uint32_t)atoi(v[1])) : box(); }
+/* (Dec 31) GLO > SCREEN, B & W: every page in every visual, the start-up and the pop-ups in neutral greys, something bright on each, the
+ * lanes' neighbours far apart; OFF: every page as it was, to the pixel */
+static uint32_t bw_col(uint32_t *lit)
+{
+    uint32_t i, n = 0; *lit = 0;
+    for (i = 0; i < 240u * 240u; i++) { uint16_t c = swap16(host_screen[i]); n += (c >> 11) != (c & 31u) || (c >> 5 & 63u) != ((c & 31u) << 1 | (c & 31u) >> 4); *lit += (c >> 11) > 24u; }
+    return n;
+}
+static int bw(void)
+{
+    static const uint8_t W[6] = {15, 6, 9, 16, 24, 25}; static const int B[8] = {B_HOME, B_SEQ, B_ENV, B_FX, B_EDIT, B_LFO, B_ARP, B_SAVE};
+    static uint16_t a[240 * 240]; uint32_t w, k, j, i, lit, n, bad = 0, seen = 0;
+#define BW_SEE(what, x) do { n = bw_col(&lit); seen++; if (n || lit < 40u) { bad++; printf("  B & W, visual %u, %s %u: %u pixels in color, %u bright\n", W[w], what, (unsigned)(x), n, lit); } } while (0)
+    ui_power_on(); frame(); piece(1); pcm = malloc(64); song.master_q12 = 4096; trk[1].p[P_SLCR] = 3; w = 0;
+    ow_bw = 1; for (k = 0; k < 40; k++) { in_frame((float)(k * 40)); lcd_sync(); if (k > 6) BW_SEE("start-up", k); }
+    ow_prefs |= OWP_BW; press(B_HOME); press(B_PLAY); run(1200, 0);
+    for (w = 0; w < 6; w++) {
+        song.g[G_WORLD] = W[w];
+        for (k = 0; k < 8; k++) for (j = 0; j < 4; j++) { press(B_HOME); song.sel = (uint8_t)j; run(6, 0); if (k) press((uint32_t)B[k]); run(14, 0); BW_SEE("page", k);
+            if (k && k < 7 && B[k] != B_SAVE) { press((uint32_t)B[k]); run(14, 0); BW_SEE("second page", k); } }
+        press(B_HOME); ow.mute = 2; ow.solo = 1; ow_quiet_apply(); run(14, 0); BW_SEE("mutes", 0);
+        btn_down(B_HOME); run(60, 0); BW_SEE("PERFORM", 0); btn_up(B_HOME); press(B_HOME); ow.mute = ow.solo = 0; ow_quiet_apply();
+        btn_down(B_FX); run(60, 0); BW_SEE("FX SETUP", 0); btn_up(B_FX); press(B_FX); press(B_HOME);
+        btn_down(B_SEQ); run(60, 0); BW_SEE("SONG", 0); btn_up(B_SEQ); for (k = 0; k < 2; k++) { turn(EN_SELECT, 1); run(14, 0); BW_SEE("SONG page", k + 1); } press(B_HOME);
+        for (k = 0; k < OW_GLO_N; k++) { press(B_GLO); run(4, 0); ow.glo_pg = (uint8_t)k; ui.force = 1; run(10, 0); BW_SEE("GLO", k); press(B_HOME); }
+        btn_down(B_OCTUP); run(4, 0); turn(EN_PRESET, 1); run(10, 0); BW_SEE("bank", 0); btn_up(B_OCTUP); run(300, 0);
+        ui_message("STOP SONG FIRST"); run(6, 0); BW_SEE("message", 0); run(200, 0);
+        confirm_open(CF_CLEAR_ALL, 1); run(6, 0); BW_SEE("question", 0); ui.confirm = 0; ui.force = 1; run(6, 0);
+    }
+    {   /* what touches: LANES' and FOLD's lanes, ARCS' rings */
+        static const uint8_t T[5][3] = {{PIC_LANES, PR, PW}, {PIC_LANES, PW, PB}, {PIC_LANES, PB, PY}, {PIC_LANES, PY, PR}, {PIC_LANES, PW, PG}};
+        static const uint8_t F[7][3] = {{PIC_FOLD, PW, PR}, {PIC_FOLD, PR, PB}, {PIC_FOLD, PB, PY}, {PIC_FOLD, PY, PR}, {PIC_ARCS, PR, PW}, {PIC_ARCS, PY, PB}, {PIC_ARCS, PB, PR}};
+        for (k = 0; k < 12; k++) { const uint8_t *q = k < 5 ? T[k] : F[k - 5]; int d = PC_GREY[q[0]][q[1]][0] - PC_GREY[q[0]][q[2]][0]; if (d * d < 40 * 40) { bad++; printf("  B & W: drawing %u, %u and %u too alike\n", q[0], q[1], q[2]); } }
+    }
+    press(B_PLAY); run(900, 0);
+    for (w = 0; w < 6; w++) for (k = 1; k < 8; k++) {        /* OFF, ON, OFF: the same pixels (stopped; pages that move are left out) */
+        song.g[G_WORLD] = W[w]; press(B_HOME); song.sel = 2; press((uint32_t)B[k]); if (B[k] != B_SEQ && B[k] != B_SAVE) continue;
+        ow_prefs &= (uint8_t)~OWP_BW; run(30, 0); memcpy(a, host_screen, sizeof a); ow_prefs |= OWP_BW; run(30, 0); ow_prefs &= (uint8_t)~OWP_BW; run(30, 0);
+        for (i = n = 0; i < 240u * 240u; i++) n += a[i] != host_screen[i];
+        if (n || ow_bw) { bad++; printf("  B & W off, visual %u, page %u: %u pixels not as before\n", W[w], k, n); }
+    }
+    printf("B & W: %u screens looked at, %u wrong\n", seen, bad); return bad != 0;
+}
+int main(int c, char **v) { return c > 2 ? bw() : c > 1 && atoi(v[1]) ? pages((uint32_t)atoi(v[1])) : box(); }

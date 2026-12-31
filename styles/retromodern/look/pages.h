@@ -20,9 +20,13 @@ static void pg_bank_box(int32_t x, int32_t y, uint32_t c, const char *nm)
     cv_rect(x + 30, y + 2, OW_BANK_W - 32, OW_BANK_H - 4, lk.ground);
     cv_free_text(x + 40, y + 5, &AF_M, nm, lk.ink, lk.ground, OW_BANK_W - 46);
     for (k = 0; k < PG_NBK; k++)
-        cv_rect(x + 40 + (int32_t)k * 9, y + (k == at ? 29 : 34), 7, k == at ? 16 : 6, pg_bank(k));
+        cv_rect(x + 40 + (int32_t)k * 9, y + (k == at ? 29 : 34), 7, k == at ? 16 : 6, ow_bw && k != at ? lk.ink2 : pg_bank(k));
 }
+#if BOARD_SMK37
+static uint32_t pg_sec(uint32_t i) { return 8u + (i & 7u); }
+#else
 static uint32_t pg_sec(uint32_t i) { static const uint8_t O[8] = {1, 0, 2, 3, 1, 0, 2, 3}; return O[i & 7u]; }
+#endif
 static void pg_ltr(int32_t x, int32_t y, char ch, uint32_t k) { char b[2] = {ch, 0}; cv_rect(x, y - 1, 15, 15, pg_trk(k)); cv_free_text(x + (15 - text_w(&AF_S, b)) / 2, y, &AF_S, b, pg_on(k), pg_trk(k), 15); }
 static void pg_dot(int32_t X, int32_t Y, int32_t r, uint16_t c, uint16_t bg)     /* a dot, clean at its edge; sixteenths of a pixel */
 {
@@ -526,7 +530,7 @@ static void pg_draw(uint32_t now, float lv)
     PGL.peak -= PGL.peak * sat(PGL.dt / 160.0f);                /* the level: up at once, down in a sixth of a second, .. */
     PGL.peak = lv > PGL.peak ? lv : PGL.peak;
     PGL.tail += (PGL.peak - PGL.tail) * sat(PGL.dt / (PGL.peak > PGL.tail ? 200.0f : 1100.0f));   /* .. and as a room lets go of it */
-    pc_open(pg_pic());
+    pc_open(ow_bw ? PIC_LIST : pg_pic());                    /* (B & W: the same bright greys whatever the visual) */
     if (op.pg == OP_FX || op.pg == OP_DFX)
         pg_fx(now);
     else if (op.pg == OP_LFO || op.pg == OP_LFO2)
@@ -605,7 +609,7 @@ static void pg_thumb(int32_t bx, int32_t by)
         for (X = 0; X < 60; X++) {
             int s[3] = {0, 0, 0};
             for (q = 0; q < 9; q++) {
-                const uint8_t *p = PC_COL[id][pg_mini(id, (float)X + 0.17f + 0.33f * (float)(q % 3), (float)Y + 0.17f + 0.33f * (float)(q / 3))];
+                const uint8_t *p = PC_C(id, pg_mini(id, (float)X + 0.17f + 0.33f * (float)(q % 3), (float)Y + 0.17f + 0.33f * (float)(q / 3)));
                 s[0] += p[0]; s[1] += p[1]; s[2] += p[2];
             }
             cv_pset(bx + X, by + Y, OW_RGB(s[0] / 9, s[1] / 9, s[2] / 9));

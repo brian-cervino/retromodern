@@ -66,6 +66,17 @@ static void ow_seq_draw(void);
 static uint32_t ow_home_btn(uint32_t lkeys, uint32_t pressed);
 static int ow_keys_locked(void);
 static uint32_t ow_keys_own(void);
+#if BOARD_SMK37
+static void smk_pass(uint32_t own, uint32_t pressed);                     /* (smk_pads.c) */
+static void smk_pads_are(void);
+static const uint8_t *smk_lights(void);
+static uint32_t smk_fader_bank(void);
+static uint32_t smk_knobs_on(void);
+static void smk_box(void);
+static void smk_waits(void);
+static uint8_t smk_wait, smk_seen;
+static void smk_over(uint32_t bx, uint32_t by);
+#endif
 static int ow_song_view_on(void);
 static void ow_past_clear(void);
 static void ow_play_reset(void);                /* (Dec 26: HOLD, mutes, solos, circuits off: another song) */
@@ -401,7 +412,11 @@ static uint8_t mf_seen;          /* 1.5.5 (#208): the MIDI IN notes of this pass
 /* ui_input, every pass: 1 = the pass is swallowed (the screen dark or waking, or the wake gesture going on) */
 static int scr_input(uint32_t pressed, uint32_t notes)
 {
+#if BOARD_SMK37
+    uint32_t held = fm1_in.buttons | fm1_in.notes | SMK_DOWN, k;
+#else
     uint32_t held = fm1_in.buttons | fm1_in.notes, k;
+#endif
     int32_t moved = 0;
     if (pressed | notes | held | panel_moved)
         scrn.idle = fm1_ms;
@@ -1419,6 +1434,10 @@ static void pat_load_ui(track_t *t, uint32_t n)
 static int param_kept(uint32_t i)
 {
 #if FM1SK_UI
+#if BOARD_SMK37
+    if (i == P_TONE)
+        return 1;                                        /* (as the EQ) */
+#endif
     /* FM-1 SK (Dec 7): the CIRCUIT
      * bend (the SLICER's place, bend.c) is the sound's here, so a load resets it as it does the filter and the envelopes;
      * the track's mix (LEVEL PAN MUTE) and its part (ARP, CHORD, SCALE, the sequencer's) stay */

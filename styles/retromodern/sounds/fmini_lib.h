@@ -137,6 +137,6 @@ static const fmini_x_t FMINI_X[] = {
     {{1, 1, 2, 1, 64, 0, 127}, {78, 0, 84, 0}, {2, 80, 85, 1, 75, 40, 0, 60, 47, 0, 64, 64}, 104, {0, 0, 0}, 0},
 };
 /* each program's level in the library's balance, dB (P_SGAIN: tools/level_library.py) */
-static const int8_t FMINI_LIBGAIN[FMINI_NLIB] = {4, 2, 3, 5, -2, -4, 4, 5, -10, -4, -9, -9, -10, 0, -2, -13, -2, 6, -1, -2, -2, 1, -3, 3, -12, -5, -9, -16, -12, -12, -14, -12, -8, 0, -5, 5, 5, 7, 8, 5, -9, -21};
+static const int8_t FMINI_LIBGAIN[FMINI_NLIB] = {4, 6, 3, 7, -2, -2, 4, 2, -11, -5, -8, -9, -10, 0, -1, -15, -3, -3, -1, -2, -6, 2, -3, 5, -13, -6, -9, -16, -12, -12, -14, -12, -8, -1, -7, 6, 6, 7, 6, 3, -11, -21};
 /* each program's stereo spread, 0..127 (P_SPRD: the bigger tone's, by category) */
 static const uint8_t FMINI_LIBSPRD[FMINI_NLIB] = {0, 0, 0, 0, 0, 0, 0, 0, 50, 50, 50, 40, 40, 40, 40, 50, 50, 50, 70, 70, 70, 60, 60, 60, 80, 70, 70, 110, 90, 90, 100, 50, 100, 50, 50, 90, 90, 70, 60, 60, 70, 120};

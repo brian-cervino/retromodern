@@ -301,7 +301,7 @@ static void ow_rec_draw(void)
             }
         } else {
             ow_text_c(0, 240, 134, &AF_S, "TO CLEAR A BAR OR THE TRACK,", HW_DIMT);
-            ow_text_c(0, 240, 150, &AF_S, "TURN KNOB 4", HW_DIMT);
+            ow_text_c(0, 240, 150, &AF_S, "TURN " CN_K "4", HW_DIMT);
         }
         cv_oy = 0;
         cv_blit(0, (uint32_t)(HW_Y0 + y));

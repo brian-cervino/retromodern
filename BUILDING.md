@@ -11,7 +11,7 @@ git clone --recurse-submodules https://github.com/brian-cervino/retromodern.git
 cd retromodern
 ```
 
-Two folders, `firmware/engines/` and `firmware/bsp/`, come from other projects. GitHub's "Download ZIP" leaves them empty, so clone the code as above. If you already cloned it without them, run `git submodule update --init`.
+Three folders, `firmware/engines/`, `firmware/bsp/` and `firmware/bsp-smk37/`, come from other projects. GitHub's "Download ZIP" leaves them empty, so clone the code as above. If you already cloned it without them, run `git submodule update --init`.
 
 ## 2. Get JieLi's tools
 
@@ -72,6 +72,28 @@ docker run --rm -v "$PWD:/src" -w /src -e STYLE=retromodern -e EMU_VERSION=1.0 -
     -e 'EMU_CFLAGS=-DFM1SK_UI=1 -DFM1SK_SONG=1' emscripten/emsdk:3.1.74 \
     sh -c 'sh web/emu/build.sh && sh web/sequencer/build.sh'
 ```
+
+## Build it for an SMK-37
+
+Get the code and the tools as above. Then build with `BOARD=smk37`. Add `MODEL=elite` for the Elite.
+
+```
+for model in pro elite; do
+  docker run --rm --platform linux/amd64 -v "$PWD:/work" -v "$HOME/.jieli:/jieli:ro" -v "$HOME/fw-AC79_AIoT_SDK:/sdk:ro" -w /work \
+      -e STYLE=retromodern -e BOARD=smk37 -e MODEL=$model -e JIELI_TOOLCHAIN=/jieli/toolchain -e AC79_SDK=/sdk \
+      retromodern-build python3 tools/build.py --release 1.0
+done
+```
+
+Each keyboard gets its own file, in `build/smk37/` and `build/smk37-elite/`. Put both on an install page:
+
+```
+STYLE=retromodern python3 web/make_smk.py build/smk37/felucca-smk37-1.0.fwsc build/smk37-elite/felucca-smk37-elite-1.0.fwsc 1.0 ../my-site/smk37
+```
+
+[The SMK-37 page](https://brian-cervino.github.io/retromodern/smk37/#backup) shows how to back up your keyboard and how to go back. The FM-1 Transporter is not for the SMK-37.
+
+After a change, run its tests: `sh tests/run_smk.sh retromodern`.
 
 ## Run the tests
 

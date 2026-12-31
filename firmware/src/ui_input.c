@@ -5,6 +5,17 @@
 /* ----------------------------------------------------------- LEDs --- */
 /* The LED picture is built off-line and copied one byte per column: clearing
  * and relighting would let the 10 kHz scan catch the dark gap and flicker. */
+#if BOARD_SMK37
+static uint8_t led_pos[LED_IDS];                   /* (a light's id is its place: smk_board.h) */
+static void led_pos_init(void)
+{
+    uint32_t id;
+    for (id = 0; id < LED_IDS; id++)
+        led_pos[id] = (uint8_t)id;
+}
+#else
+#define LED_KEY0 14u                               /* the lights' ids: 0..13 the buttons, from here the 27 keys */
+#define LED_COLS FM1_NCOL
 static uint8_t led_pos[41];                        /* (col << 3) | row bit, 0xFF = none */
 
 static void led_pos_init(void)
@@ -18,6 +29,7 @@ static void led_pos_init(void)
                     led_pos[id] = (uint8_t)((p << 3) | r);
     }
 }
+#endif
 
 static void led_put(uint8_t *nl, uint32_t id, int on)
 {
@@ -27,7 +39,9 @@ static void led_put(uint8_t *nl, uint32_t id, int on)
 }
 
 /* PLAY's second, green LED: not in the key matrix (no key there), found on the hardware at column 8, row PA9 (bit 1) */
+#ifndef LED_PLAY_GREEN
 #define LED_PLAY_GREEN ((8u << 3) | 1u)
+#endif
 static void led_clear(uint8_t *nl, uint32_t id)
 {
     uint8_t q = led_pos[id];
@@ -367,7 +381,7 @@ static int idle_leds(void)
 {
     int due = (ui_idle & 1u) && !(ui_prefs & PREF_ANIM_OFF) && !song.playing && !seq_counting() && !chain_busy() &&
               !song.rec && !transport_req && !UI_LAYER && !UI_LOCK && !UI_MENU && !ui.confirm && !ui.uboot && !name_on() &&
-              !(fm1_in.notes | fm1_in.buttons) && !panel_moved && !play_leds() && fm1_ms - scrn.idle >= IDLE_LEDS_MS;
+              !(fm1_in.notes | fm1_in.buttons) && !KB_OUTER && !panel_moved && !play_leds() && fm1_ms - scrn.idle >= IDLE_LEDS_MS;
     if (!due) {
         if (fm1_led_idle_on())
             fm1_led_anim_stop();
@@ -427,12 +441,17 @@ static uint32_t key_leds(uint32_t *br)                 /* (*br: a layer's keys t
  * glow first: an LED going from lit to dim never has a dark frame */
 static void ui_leds(void)
 {
-    uint8_t nl[FM1_NCOL] = {0}, nd[FM1_NCOL] = {0}, own[FM1_NCOL] = {0}, og[FM1_NCOL] = {0}, nb[FM1_NCOL] = {0};
-    uint8_t nm[FM1_NCOL] = {0}, sg[FM1_NCOL] = {0}, sm[FM1_NCOL] = {0}, iv[FM1_NCOL] = {0};
+    uint8_t nl[LED_COLS] = {0}, nd[LED_COLS] = {0}, own[LED_COLS] = {0}, og[LED_COLS] = {0}, nb[LED_COLS] = {0};
+    uint8_t nm[LED_COLS] = {0}, sg[LED_COLS] = {0}, sm[LED_COLS] = {0}, iv[LED_COLS] = {0};
     uint32_t k, c, g, br, beat, sc, sr = 0;
     uint32_t fam = cur_fam(), mode = settings_leds, inv = leds_inv();   /* (1.5.6: INV LO 1, INV HI 2) */
     int keys_map = keys_own();
     static uint8_t ready;
+#if BOARD_SMK37
+    smk_waits();                                        /* (a page's button on its way: smk_pads.c) */
+    if (smk_wait)
+        return;
+#endif
     if (idle_leds() || fm1_led_anim_on())              /* the idle animation, the power-on sweep have them (main.c */
         return;                                         /* boot_leds) */
     if (!ready) {
@@ -485,20 +504,20 @@ static void ui_leds(void)
     sc = keys_map ? 0u : scale_leds(&sr);               /* SCALE LEDS: the scale's keys glow, the root's brighter */
     for (k = 0; k < 27u; k++) {
         uint32_t in = (sc >> k) & 1u, rt = (sr >> k) & 1u, idle = !((c >> k) & 1u);
-        led_put(nm, 14u + k, (int)((beat >> k) & 1u));
-        led_put(keys_map ? own : nl, 14u + k, (int)((c >> k) & 1u));
-        led_put(keys_map ? og : nd, 14u + k, keys_map ? (int)((g >> k) & 1u) : !sc || (mode == LEDS_INV && rt));
-        led_put(nb, 14u + k, (int)((br >> k) & 1u));
+        led_put(nm, LED_KEY0 + k, (int)((beat >> k) & 1u));
+        led_put(keys_map ? own : nl, LED_KEY0 + k, (int)((c >> k) & 1u));
+        led_put(keys_map ? og : nd, LED_KEY0 + k, keys_map ? (int)((g >> k) & 1u) : !sc || (mode == LEDS_INV && rt));
+        led_put(nb, LED_KEY0 + k, (int)((br >> k) & 1u));
         if (!sc)
             continue;
-        led_put(sg, 14u + k, mode == LEDS_INV ? !in && idle : (int)in);   /* (INV: the active ones dark) */
-        led_put(sm, 14u + k, mode == LEDS_INV ? in && !rt && idle : (int)rt);
+        led_put(sg, LED_KEY0 + k, mode == LEDS_INV ? !in && idle : (int)in);   /* (INV: the active ones dark) */
+        led_put(sm, LED_KEY0 + k, mode == LEDS_INV ? in && !rt && idle : (int)rt);
     }
     for (k = 0; k < NB; k++)
         led_put(nd, panel.btn[k], 1);
     if (song.playing || seq_counting())                 /* playing: PLAY's green, its own LED dark in every mode */
         led_clear(nd, panel.btn[B_PLAY]);
-    for (c = 0; c < FM1_NCOL; c++) {
+    for (c = 0; c < LED_COLS; c++) {
         if (mode == LEDS_INV) {                         /* INV: the active ones dark, the rest lit (1.5.6, #212: */
             iv[c] = (uint8_t)(nd[c] & ~nl[c]);          /* INV LO / HI: at the steady mid level, below) */
             nl[c] = inv ? 0u : iv[c];
@@ -516,14 +535,29 @@ static void ui_leds(void)
     }
     if (song.playing || (seq_counting() && cin_pos < click_beat_len() / 4u))   /* counting in: green on each beat */
         nl[LED_PLAY_GREEN >> 3] |= (uint8_t)(1u << (LED_PLAY_GREEN & 7u));
+#if BOARD_SMK37
+    smk_pads_are();
+    led_put(nd, FM1_BTN_LEFT, 1);
+    led_put(nd, FM1_BTN_RIGHT, 1);
+    led_put(nd, FM1_BTN_FBANK, 1);
+    led_put(nd, FM1_BTN_KBANK, 1);
+    if (smk_knobs_on())
+        led_put(nl, FM1_BTN_KBANK, 1);
+    if (ow_pg_on() && !ow_seq_on() && (smk_mode == SMK_FX || smk_mode == SMK_KEYS))   /* < >: which of the two the pads are */
+        led_put(nl, smk_pads_play ? FM1_BTN_RIGHT : FM1_BTN_LEFT, 1);
+    if (smk_fader_bank())                                    /* the faders are not the volumes */
+        led_put(nl, FM1_BTN_FBANK, 1);
+    smk_leds(nl, nd, nm, nb, mode == LEDS_DIM_LO || inv == 1u, smk_lights());
+#else
     fm1_led_dim_level(mode == LEDS_DIM_LO || inv == 1u);   /* (INV LO: the darker mid level, ~8 %; HI ~12.5 %) */
-    for (c = 0; c < FM1_NCOL; c++) {
+    for (c = 0; c < LED_COLS; c++) {
         fm1_led_dim[c] = nd[c];
         fm1_led_breath[c] = nb[c];
         fm1_led_mid[c] = nm[c];
     }
-    for (c = 0; c < FM1_NCOL; c++)
+    for (c = 0; c < LED_COLS; c++)
         fm1_led[c] = nl[c];
+#endif
 }
 
 /* ---------------------------------------------------------- input --- */
@@ -1401,16 +1435,19 @@ static void seq_entry(uint32_t pressed)
  *     sound, one list over every engine, then the used user presets (preset_step). A sound load keeps the steps
  *     (SAVE held undoes it). Up to 1.0.3 it did that on HOME and PRESETS only */
 /* FM-1 SK: ALGORITHM turned: the next / previous bend of the selected track (bend.c), its name and what it does */
-static void bend_turn(int32_t s)
+static void bend_pick(track_t *t, int16_t v)
 {
-    track_t *t = &trk[song.sel % NTRK];
-    int16_t v = (int16_t)(((int32_t)t->p[P_SLCR] + (s > 0 ? 1 : CE_COUNT - 1)) % CE_COUNT);
     t->p[P_SLCR] = v;
     bend_off = 0;                                       /* (Dec 26: off by PERFORM's key: a circuit picked is heard) */
     motion_capture(t, P_SLCR, v);
     ui_say(N_SLCR[v], "");
     str_cpy(ui.msg2, CE_INFO[v], sizeof ui.msg2);
     ui.force = 1;
+}
+static void bend_turn(int32_t s)
+{
+    track_t *t = &trk[song.sel % NTRK];
+    bend_pick(t, (int16_t)(((int32_t)t->p[P_SLCR] + (s > 0 ? 1 : CE_COUNT - 1)) % CE_COUNT));
 }
 
 static void presets_turn(int32_t s)
@@ -1667,8 +1704,19 @@ static void ui_input(void)
         usb_serial_apply();                             /* (MENU > USB SERIAL: when the menu has closed) */
     settings_later_poll();                              /* (#197: LIST / FAV written once the view is left or idle) */
     follow_poll();                                      /* (1.6, #242: SEQ's roll follows the play position) */
+#if BOARD_SMK37
+    if (scr_input(pressed, notes)) {
+        smk_ui_hit = smk_out_hit = smk_dhit = 0;
+        return;
+    }
+#else
     if (scr_input(pressed, notes))                      /* MENU > SCREEN OFF: dark, or the wake gesture: swallowed */
         return;                                         /* (before the buttons' timers: no tap or hold after it) */
+#endif
+#if BOARD_SMK37
+    uint32_t own = pressed & SMK_OWN_BTN;               /* (the pages know nothing of these: a strange button would close them) */
+    pressed &= ~SMK_OWN_BTN;
+#endif
     if (mom.n && !mom_down()) {                         /* MOMENTARY: LFO let go (or the menu, a layer ..): back */
         mom_restore();
         ui_message("BACK");
@@ -1716,6 +1764,10 @@ static void ui_input(void)
     if (lay)
         lkeys |= notes & ~fm1_in.notes;                 /* (tapped and let go already) */
     notes &= ~kb_layer;
+#if BOARD_SMK37
+    smk_pass(own, pressed);
+    lkeys = smk_e;                                      /* (what the pages call their keys: the pads) */
+#endif
 #if FM1SK_UI
     ow_gd_note(pressed);                                /* (Dec 18: GLO's GUIDE opens on the screen it came from) */
     (void)ow_home_btn(lkeys, pressed);                 /* FM-1 SK: HOME held = mute / solo (ow_ui.c) */
@@ -1905,7 +1957,7 @@ static void ui_input(void)
     if (home == BT_TAP)                                 /* HOME acts on release: a hold opens the menu */
         home_tap();
     cursor_fix();                                       /* LEN may have changed (knob, editor, load) */
-    for (id = 0; id < 14u; id++) {
+    for (id = 0; id < PANEL_NBTN; id++) {
         if (!((pressed >> id) & 1u))
             continue;
         b = panel_btn_of(id);
@@ -2129,6 +2181,9 @@ static void setup_show(const char *what, const char *name)     /* "PRESS" / "TUR
     draw_text_box(0, 80, 240, &AF_S, what, T_MID, 1);
     draw_text_box(0, 100, 240, &AF_L, name, T_THEME, 1);
 }
+#if BOARD_SMK37
+static void panel_setup(void) { ui_message("NOT ON THE SMK-37"); }   /* (it asks for the FM-1's labels, one by one) */
+#else
 static void panel_setup(void)
 {
     uint32_t i, used = 0, t0 = fm1_ms;
@@ -2190,3 +2245,4 @@ timeout:
     ui.force = 1;
     ui_message("SETUP CANCELLED");
 }
+#endif

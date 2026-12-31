@@ -63,6 +63,7 @@ li::marker{color:var(--c)}
 
 .fig svg{display:block;width:100%;height:auto;font-family:"Inter Tight",Inter,system-ui,sans-serif}
 .fig image{image-rendering:pixelated}
+.do .ok{border-top:1px solid var(--line);padding-top:12px;color:var(--mut)}.do .ok b{color:var(--c)}
 .scr{display:block;width:240px;height:240px;image-rendering:pixelated;border-radius:6px;background:#000;box-shadow:0 0 0 1px var(--line)}
 .scrs{display:flex;flex-wrap:wrap;gap:20px}
 .scrs figure{width:240px;display:grid;gap:8px;align-content:start}
@@ -86,6 +87,8 @@ tbody th{font-weight:700;white-space:nowrap}
 .bank small{font-size:14px;font-weight:500;color:var(--mut);letter-spacing:0}
 .bank .names{font-size:13.5px;line-height:1.5;color:var(--mut)}
 .tall{display:none}
+.nums table{font-size:15px}.nums th,.nums td{padding:7px 14px 7px 0}.nums th{color:var(--c);width:1%;white-space:nowrap}
+.fig.cables{background:var(--card);border-radius:8px;padding:18px}
 .fxs{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:0 36px}
 .fxs div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 
@@ -144,6 +147,7 @@ footer h2{color:var(--tx);font-size:21px}
  .todo tbody th{width:auto}
  .ctl,.ctl tbody,.ctl tr,.ctl th,.ctl td{display:block}.ctl thead{display:none}.ctl tr{border-top:1px solid var(--line);padding:2mm 0}.ctl th,.ctl td{border:0;padding:.2mm 0}.ctl td:last-child:not(:nth-child(2)){color:var(--mut)}
 .ctl tr{padding:1.25mm 0}
+ .nums table{font-size:9pt}.nums th,.nums td{padding:1mm 1.6mm 1mm 0}.nums{break-inside:avoid}.stay{break-after:avoid}.fig.cables{padding:3mm}.do .ok{padding-top:2.2mm}
  .beats tr{display:grid!important;grid-template-columns:7.4em 3.2em minmax(0,1fr);padding:1.6mm 0}.beats td:last-child{grid-column:1/-1}
  footer{padding:5mm 7mm 0;font-size:9.4pt}
 }
@@ -158,7 +162,7 @@ footer h2{color:var(--tx);font-size:21px}
     <p class="tag">Indietronica and glitch pop for the FM-1</p>
     <p>Free firmware that turns your FM-1 into a small studio for warm, handmade electronic songs. Write them, play them live, and use RetroFi effects to make any track sound like worn tape, a dusty record or a skipping CD.</p>
     <p class="meta">Manual for RetroModern {{version}} on the M-VAVE FM-1. {{date}}.</p>
-    <p class="pdf"><a href="RetroModern-Manual.pdf">Get it as a PDF for your phone</a></p>
+    <p class="pdf"><a href="RetroModern-Manual.pdf">Get it as a PDF for your phone</a>, or <a href="RetroModern-Manual-Print.pdf">a white one to print</a>. The <a href="RetroModern-MIDI-Guide.pdf">MIDI guide</a> also prints on its own.</p>
   </div>
 </header>
 
@@ -168,7 +172,7 @@ footer h2{color:var(--tx);font-size:21px}
   <a href="#sounds" style="--c:var(--tomato)">Sounds</a><a href="#drums" style="--c:var(--lilac)">Drums</a><a href="#retrofi" style="--c:var(--mari)">RetroFi</a>
   <a href="#write" style="--c:var(--teal)">Record and write</a><a href="#songs" style="--c:var(--salmon)">Finish a song</a><a href="#perform" style="--c:var(--tomato)">Play live</a>
   <a href="#pages" style="--c:var(--mari)">Menus</a><a href="#visuals" style="--c:var(--cream)">Visuals</a><a href="#controls" style="--c:var(--teal)">Controls</a>
-  <a href="#settings" style="--c:var(--lilac)">Settings</a><a href="#computer" style="--c:var(--salmon)">Computer</a><a href="#help" style="--c:var(--tomato)">Quick fixes</a>
+  <a href="#settings" style="--c:var(--lilac)">Settings</a><a href="#midi" style="--c:var(--mari)">Other gear</a><a href="#computer" style="--c:var(--salmon)">Computer</a><a href="#help" style="--c:var(--tomato)">Quick fixes</a>
 </nav>
 <main>
 
@@ -348,7 +352,9 @@ footer h2{color:var(--tx);font-size:21px}
   <div class="tbl"><table class="ctl todo"><thead><tr><th>To do this</th><th>Use</th></tr></thead><tbody>
     <tr><th>Drop a track out</th><td>Lower keys 1 to 4 mute tracks 1 to 4. Press again to bring them back.</td></tr>
     <tr><th>Hear a track alone</th><td>Lower keys 5 to 8 solo tracks 1 to 4.</td></tr>
-    <tr><th>Jump to a section</th><td>Lower keys 9 to 16 go to sections A to H when the bar ends.</td></tr>
+    <tr><th>Jump to a section</th><td>Lower keys 9 to 16 play sections A to H from the start, as soon as the bar ends. Press the key again to change your mind.</td></tr>
+    <tr><th>Start from any section</th><td>With the song stopped, press its key, then <span class="k">PLAY</span>.</td></tr>
+    <tr><th>Repeat a section that isn't in your arrangement</th><td>Press its key. It repeats until you choose another section or press LOOP, upper key 7.</td></tr>
     <tr><th>Stay on a section</th><td>LOOP, upper key 7. Press it again to move on. REPEAT, upper key 8, plays it one more time.</td></tr>
     <tr><th>Move through the song</th><td>PREV, AGAIN and NEXT, upper keys 4 to 6. TO END, upper key 11, goes to the last part.</td></tr>
     <tr><th>Build or drop with a filter</th><td>Hold upper key 1 (LP) to take away the highs, 2 (HP) to take away the lows, or 3 (SWEEP) for a rise.</td></tr>
@@ -468,21 +474,135 @@ footer h2{color:var(--tx);font-size:21px}
   <div class="pg" style="border:0;padding:0">
     {{screen:guide|GUIDE: the basics, on the FM-1 itself}}
     <div><p class="lede">Connect other gear, turn on a metronome or change how the keys light up.</p>
-    <p>Tap <span class="k">GLO</span>, then turn <span class="k">SELECT</span> to find the menu you want. These settings stay the same in every song.</p></div>
+    <p>Tap <span class="k">GLO</span>, then turn <span class="k">SELECT</span> to find the menu you want. Most of them stay the same in every song. TUNE, CLOCK IN, MIDI IN and CHANNELS are saved with the song.</p></div>
   </div>
   <div class="tbl"><table class="ctl todo"><thead><tr><th>To do this</th><th>Go to</th></tr></thead><tbody>
     <tr><th>Get help without this manual</th><td><b>GUIDE.</b> KNOB 1 chooses a topic and KNOB 2 scrolls.</td></tr>
     <tr><th>Tune to other instruments</th><td><b>AUDIO.</b> The speaker's tone and the level sent over USB are here too.</td></tr>
     <tr><th>Play to a metronome</th><td><b>CLICK.</b> Set its level and the count-in. With SYNC on, the song starts when you play the first key.</td></tr>
-    <tr><th>Play in time with other gear</th><td><b>CLOCK.</b> Follow another device's tempo or send yours. NOTE OUT plays other instruments from your tracks.</td></tr>
+    <tr><th>Play in time with other gear</th><td><b>CLOCK.</b> Follow another device's tempo or send yours. <a href="#midi">Play with other gear</a> takes you through it.</td></tr>
     <tr><th>Play from a MIDI keyboard</th><td><b>MIDI</b> for which tracks it plays, and <b>CHANNELS</b> for each track's channel.</td></tr>
     <tr><th>Change how the controls feel</th><td><b>CONTROL.</b> Set how long you hold a button and how fast the knobs move.</td></tr>
-    <tr><th>See your scale on the keys</th><td><b>DISPLAY.</b> Choose how the keys light and when the screen sleeps.</td></tr>
+    <tr><th>Turn the screen black and white</th><td><b>SCREEN.</b> Turn B &amp; W on with KNOB 1. In ARRANGE, an empty box is then a muted track. Choose when the screen sleeps and what wakes it here too.</td></tr>
+    <tr><th>See your scale on the keys</th><td><b>LEDS.</b> Turn SCL LEDS on, and choose how brightly the keys light.</td></tr>
     <tr><th>Open your last song at power-on</th><td><b>SYSTEM.</b> Leave 2ND CORE on, so busy songs have room to play.</td></tr>
     <tr><th>Start over</th><td><b>RESET</b> opens a new empty song or recalibrates the knobs and keys. Your saved songs stay.</td></tr>
     <tr><th>Check your version</th><td><b>INFO.</b> It also shows how many songs you've saved and how hard the FM-1 is working.</td></tr>
   </tbody></table></div>
-  <p><b>Control a setting from your MIDI controller.</b> Hold <span class="k">GLO</span>, turn the FM-1's knob for that setting, then move a knob on your controller.</p>
+</section>
+
+<section id="midi" style="--c:var(--mari)">
+  <div class="band"><h2>Play with other gear</h2>{{motif:fold}}</div>
+  <p class="lede">Play the FM-1 from another keyboard, keep two instruments in time, or take a whole set on both. The steps here use an SMK-37 that also runs RetroModern. Other MIDI gear connects the same way.</p>
+  <div class="fig cables">{{cables}}</div>
+  <div class="steps pair">
+    <div class="do"><h3>Connect them</h3><ul>
+      <li>Run a 3.5 mm stereo cable from MIDI OUT on the SMK-37 to MIDI IN on the FM-1.</li>
+      <li>Notes and tempo only travel that way. The SMK-37 leads and the FM-1 follows.</li>
+      <li>Each one still needs its own sound output, to a mixer or a speaker.</li>
+      <li>Use USB to connect either one to a computer. A USB cable between the two does nothing.</li></ul></div>
+    <div class="do"><h3>Find the settings</h3><ul>
+      <li><b>On the FM-1,</b> tap <span class="k">GLO</span> and turn <span class="k">SELECT</span> to CLOCK or MIDI. KNOB 1 to 4 change what's on the screen.</li>
+      <li><b>On the SMK-37,</b> tap <span class="k">GLOBE</span> and turn <span class="k">K5</span> to CLOCK or MIDI. K1 to K4 change what's on the screen.</li></ul></div>
+  </div>
+  <h3>Set it up one step at a time</h3>
+  <p>Each step builds on the one before. Check it works before you go on.</p>
+  <div class="steps pair">
+    <div class="do"><h3>1. Play the FM-1 from the SMK-37</h3><ol>
+      <li>Connect the cable. There is nothing to set.</li>
+      <li>Select track 1 on the SMK-37 and play.</li>
+      <li>Select track 2 and play again.</li></ol>
+      <p class="ok"><b>It works when</b> track 1 on the SMK-37 plays track 1 on the FM-1, and track 2 plays track 2. You hear a sound from each instrument. The FM-1 still shows its own tempo.</p></div>
+    <div class="do"><h3>2. Play both in time</h3><ol>
+      <li>On the SMK-37, open CLOCK. Leave CLOCK IN at INT and turn CLK OUT ON.</li>
+      <li>On the FM-1, open CLOCK and turn CLOCK IN to TRS. That is the MIDI jack.</li>
+      <li>Press <span class="k">PLAY</span> on the SMK-37.</li></ol>
+      <p class="ok"><b>It works when</b> the FM-1 starts and stops with the SMK-37 and shows the SMK-37's tempo. Turn the tempo on the SMK-37 and the FM-1 goes along within a few seconds.</p></div>
+    <div class="do"><h3>3. Keep your playing to yourself</h3><ol>
+      <li>On the SMK-37, open CLOCK and turn NOTE OUT OFF.</li>
+      <li>Load a song on each one and press <span class="k">PLAY</span> on the SMK-37.</li>
+      <li>Play the SMK-37's keys.</li></ol>
+      <p class="ok"><b>It works when</b> each one plays its own four tracks in time, and what you play on the SMK-37 only sounds on the SMK-37.</p></div>
+    <div class="do"><h3>4. Change songs together</h3><ol>
+      <li>Save the songs that belong together under the same number on both. The first one is U01 on the SMK-37 and U01 on the FM-1.</li>
+      <li>In CLOCK, turn LINK ON on both.</li>
+      <li>Save the song that's open on each one, so there are no changes left to save.</li>
+      <li>Load U01 on the SMK-37.</li>
+      <li>Press <span class="k">PLAY</span> on the SMK-37.</li></ol>
+      <p class="ok"><b>It works when</b> the FM-1 loads U01 by itself and starts with the SMK-37. Load U02 on the SMK-37 and the FM-1 loads U02.</p></div>
+  </div>
+  <div class="do"><h3>Play a whole set without stopping</h3>
+    <p>On the SMK-37, open ARRANGE in each song, go to END and turn K3 to NEXT SONG. The next song starts on both when one ends. Give each pair of songs the same sections at the same lengths, so verse and chorus change together.</p>
+    <p>To play the FM-1 on its own again, turn its CLOCK IN back to INT.</p></div>
+
+  <h3>More ways to use it</h3>
+  <div class="steps pair">
+    <div class="do"><h3>Send only some tracks to the FM-1</h3><ol>
+      <li>Leave NOTE OUT ON on the SMK-37.</li>
+      <li>On the FM-1, open MIDI and turn MIDI IN to TRACK.</li>
+      <li>Open CHANNELS. Leave the tracks you want to play as they are and turn the others OFF.</li>
+      <li>Save the song. MIDI IN and CHANNELS are part of it.</li></ol>
+      <p class="ok"><b>It works when</b> only the tracks you left on answer the SMK-37.</p></div>
+    <div class="do"><h3>Play it from any MIDI keyboard</h3><ol>
+      <li>Connect the keyboard's MIDI OUT to the FM-1's MIDI IN.</li>
+      <li>In MIDI, turn MIDI IN to SEL.</li>
+      <li>Turn <span class="k">SELECT</span> to a track and play.</li></ol>
+      <p class="ok"><b>It works when</b> the keyboard plays whichever track you select. Tap <span class="k">REC</span> while the song plays to record it.</p></div>
+    <div class="do"><h3>Move a setting from your controller</h3><ol>
+      <li>Hold <span class="k">GLO</span> until you see MIDI LEARN ON.</li>
+      <li>Turn the FM-1's knob for the setting you want.</li>
+      <li>Move a knob on your controller. Add more if you like, up to 16.</li>
+      <li>Tap <span class="k">OCT+</span> when you're done. <span class="k">OCT−</span> clears the last one.</li></ol>
+      <p class="ok"><b>It works when</b> your controller's knob changes that setting. To clear them all, use LEARN CLR in RESET.</p></div>
+    <div class="do"><h3>Use it with your music software</h3><ol>
+      <li>Connect USB and choose <b>RetroModern FM-1</b> as a MIDI device.</li>
+      <li>To play the FM-1 from the software, send track 1 on channel 1, track 2 on channel 2 and so on.</li>
+      <li>To follow the software's tempo, turn CLOCK IN to USB and switch on MIDI clock in the software.</li></ol>
+      <p class="ok"><b>It works when</b> PLAY in the software starts the FM-1. To record notes the other way, record the FM-1's MIDI with one track for each channel.</p></div>
+  </div>
+  <div class="do"><h3>Play two FM-1s in time</h3><ol>
+      <li>Connect both to a computer with USB. The FM-1's MIDI jack only receives, so a cable between the two isn't enough.</li>
+      <li>In your music software, send the first one's MIDI on to the second, clock included.</li>
+      <li>In CLOCK, turn CLK OUT ON on the first. On the second, turn CLOCK IN to USB.</li>
+      <li>To keep your playing on the first one, turn its NOTE OUT OFF.</li></ol>
+      <p class="ok"><b>It works when</b> the second one starts and stops with the first. LINK doesn't work over USB, so load each song on both.</p></div>
+
+  <h3>If something isn't right</h3>
+  <div class="tbl"><table class="ctl todo"><thead><tr><th>What you notice</th><th>What to do</th></tr></thead><tbody>
+    <tr><th>The FM-1 plays nothing</th><td>Check that the cable goes from MIDI OUT to MIDI IN and is pushed all the way in. Then check NOTE OUT is ON on the SMK-37 and MIDI IN is CH1-4 on the FM-1. With other gear, check that its MIDI jack is Type A, or use an adapter.</td></tr>
+    <tr><th>The FM-1 shows a different tempo</th><td>It isn't following yet. Turn its CLOCK IN to TRS and CLK OUT on the SMK-37 to ON, then press <span class="k">PLAY</span> on the SMK-37.</td></tr>
+    <tr><th>The FM-1 says NO CLOCK (TRS)</th><td>It is waiting for the SMK-37. Press <span class="k">PLAY</span> there. To play the FM-1 alone, turn CLOCK IN to INT.</td></tr>
+    <tr><th>The FM-1 plays my SMK-37's parts too</th><td>Turn NOTE OUT OFF on the SMK-37.</td></tr>
+    <tr><th>A muted track still plays on the FM-1</th><td>A mute only silences the instrument you set it on. The notes still go out. Mute the track on the FM-1 too.</td></tr>
+    <tr><th>My arpeggio is only a chord on the FM-1</th><td>The SMK-37 sends the keys you hold. Turn on ARP for that track on the FM-1.</td></tr>
+    <tr><th>The FM-1 says NO SONG U02</th><td>There is no song under that number on the FM-1. It stays silent and comes back with the next song it has.</td></tr>
+    <tr><th>The FM-1 says SAVE THIS SONG FIRST</th><td>It has changes you haven't saved, so it doesn't load the next song. Stop, save, then press <span class="k">PLAY</span> on the SMK-37.</td></tr>
+    <tr><th>The wheels on the SMK-37 don't reach the FM-1</th><td>Its wheels, faders and knobs only change its own sounds. A sustain pedal does carry over, as longer notes.</td></tr>
+    <tr><th>CC NOT LEARNABLE or LEARN FULL</th><td>That controller number has a fixed job, so give the knob another one. LEARN FULL means all 16 are taken.</td></tr>
+  </tbody></table></div>
+
+  <h3>Every MIDI setting</h3>
+  <div class="tbl"><table class="ctl"><thead><tr><th>Setting</th><th>What it does</th><th>Saved with</th></tr></thead><tbody>
+    <tr><th>CLOCK IN</th><td>INT uses the FM-1's own tempo. TRS follows the MIDI jack and USB follows the computer. The SMK-37 has INT and USB, because its jack only sends.</td><td>The song. With LINK on, it stays as you set it.</td></tr>
+    <tr><th>CLK OUT</th><td>Sends start, stop and tempo while the song plays. CLOCK IN has to be at INT.</td><td>The instrument</td></tr>
+    <tr><th>NOTE OUT</th><td>Sends the notes you play and the notes in the song, each track on its own channel</td><td>The instrument</td></tr>
+    <tr><th>LINK</th><td>Both load the same song number. One needs CLK OUT and the other CLOCK IN at TRS. It works through the MIDI jack, not over USB.</td><td>The instrument</td></tr>
+    <tr><th>MIDI IN</th><td>CH1-4 plays tracks 1 to 4 from channels 1 to 4. CH5-8, CH9-12 and CH13-16 do the same from those channels. SEL plays the selected track. TRACK uses the channels in CHANNELS.</td><td>The song</td></tr>
+    <tr><th>CHANNELS</th><td>A channel for each track, or OMNI for any channel the other tracks don't use, or OFF</td><td>The song</td></tr>
+    <tr><th>AUTO SEL</th><td>Selects a track when its notes come in</td><td>The instrument</td></tr>
+  </tbody></table></div>
+
+  <h3 class="last">For your controller or software</h3>
+  <p class="stay">The FM-1 answers these controller numbers on each track's channel. It also takes pitch bend, aftertouch, and program changes for another sound or kit.</p>
+  <div class="tbl nums"><table><tbody>
+    <tr><th>1</th><td>Mod wheel</td><th>71</th><td>Resonance</td><th>75</th><td>Decay</td></tr>
+    <tr><th>5</th><td>Glide</td><th>72</th><td>Release</td><th>91</th><td>Reverb</td></tr>
+    <tr><th>7</th><td>Volume</td><th>73</th><td>Attack</td><th>93</th><td>Chorus</td></tr>
+    <tr><th>10</th><td>Pan</td><th>74</th><td>Cutoff</td><th>94</th><td>Delay</td></tr>
+    <tr><th>64</th><td>Sustain pedal</td><th>120, 123</th><td>All notes off</td><td></td><td></td></tr>
+  </tbody></table></div>
+  <p class="stay">These are the drums' note numbers. Kit 1 to 6 are the extra sounds that change with each kit.</p>
+  <div class="tbl nums">{{drumnotes}}</div>
 </section>
 
 <section id="computer" style="--c:var(--salmon)">

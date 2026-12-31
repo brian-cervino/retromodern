@@ -104,6 +104,7 @@ An average CPU number won't tell you why the sound dropped out for a few millise
 | `styles/retromodern/guide/` | The manual, and the tool that takes its pictures from the firmware |
 | `styles/retromodern/home/` | The home page's songs, and the tool that records them |
 | `firmware/src/` | The parts shared with Hyperlands, on top of Felucca |
+| `firmware/src/smk_*` | What the SMK-37 has and the FM-1 doesn't: its keys, pads, faders, wheels, pedal and MIDI OUT. `store_map.h` says where each keyboard keeps its songs. |
 | `styles/hyperlands/` | Hyperlands' own files. RetroModern uses what it doesn't replace. |
 | `web/` | The install page, editor, sequencer and browser version |
 | `tests/`, `tools/` | The tests, and the tools that build everything |

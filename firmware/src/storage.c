@@ -15,6 +15,7 @@
 #ifndef OWN_IS_HL
 #define OWN_IS_HL 1                            /* (tests/storage_test.c: this file alone, without core.h) */
 #endif
+#include "store_map.h"                          /* where each object goes, per board */
 #define ST_MAGIC 0x554C4546u                   /* "FELU" */
 #define ST_SECTOR 4096u
 #define ST_PAYLOAD_OFF 256u
@@ -58,6 +59,15 @@ static uint8_t own_bits;
 #define own_held(what) 0
 #endif
 
+/* (the SMK-37, owner.c) whose the store is: 0 ours; 1 another firmware's, or not known yet: nothing in it is read or
+ * written; 2 ours, with the maker's firmware's music written into it since: read, not written */
+#if BOARD_SMK37 && FELUCCA_FLASH
+static uint8_t own_away = 1;
+#define ST_BLIND (own_away == 1u)
+#else
+#define ST_BLIND 0
+#endif
+
 typedef struct {
     uint32_t magic;
     uint16_t type, slot;
@@ -89,26 +99,38 @@ static uint32_t st_crc32(const void *p, uint32_t n) { return ~st_crc32_add(0xFFF
 static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy A (0) / B (1) */
 {
     if (obj == OBJ_SETTINGS)
-        return 0xFC000u + copy * ST_SECTOR;
+        return SM_SETTINGS(copy);
     if (obj == OBJ_FM6BANK || obj == OBJ_UPFM6)          /* (the same pair: see the flash map) */
-        return copy ? 0xFE000u : 0x9F000u;
+        return SM_UPFM6(copy);
     if (obj == OBJ_AUTOSAVE)
-        return (OWN_IS_HL ? 0xE5000u : 0xDA000u) + copy * ST_SECTOR;   /* (Hyperlands' last session stays
+        return (OWN_IS_HL ? SM_AUTO_HL : SM_AUTO) + copy * ST_SECTOR;   /* (Hyperlands' last session stays
                                                                          * while another firmware is on the FM-1) */
 #if OW_UP
     if (obj >= OBJ_UPRESET2)                             /* (six banks, then three objects of patches) */
-        return 0xC8000u + (obj - OBJ_UPRESET2) * 2u * ST_SECTOR + copy * ST_SECTOR;
+#if BOARD_SMK37
+        return SM_UPRESET(obj - OBJ_UPRESET2, copy);
+#else
+        return SM_UPRESET2 + (obj - OBJ_UPRESET2) * 2u * ST_SECTOR + copy * ST_SECTOR;
+#endif
 #endif
     if (obj >= OBJ_UPRESET0)
-        return 0xDC000u + (obj - OBJ_UPRESET0) * 2u * ST_SECTOR + copy * ST_SECTOR;
-    return 0x97000u + (obj - OBJ_PROJECT0) * 2u * ST_SECTOR + copy * ST_SECTOR;
+        return SM_UPRESET0 + (obj - OBJ_UPRESET0) * 2u * ST_SECTOR + copy * ST_SECTOR;
+#if BOARD_SMK37
+    return 0;                                            /* (no projects of Felucca's on the SMK-37: ST_OK refuses it) */
+#else
+    return SM_PROJECTS + (obj - OBJ_PROJECT0) * 2u * ST_SECTOR + copy * ST_SECTOR;
+#endif
 }
 
 static uint8_t st_buf[ST_PAYLOAD_MAX] __attribute__((aligned(4), section(".pool")));   /* (main loop only) */
+#if BOARD_SMK37
+_Static_assert(sizeof st_buf >= FM1_PADLED_FRAME, "the pads' lights fit");
+static uint8_t *st_scratch(void) { return st_buf; }      /* (smk_panel.c; owner.c) */
+#endif
 
 static int st_head(uint32_t obj, uint32_t copy, st_hdr_t *h)   /* commit record valid: 0 */
 {
-    if (obj >= OBJ_COUNT || copy > 1u)
+    if (obj >= OBJ_COUNT || copy > 1u || ST_BLIND)
         return -1;
     if (st_read(st_sector(obj, copy), h, sizeof *h))
         return -1;
@@ -162,6 +184,30 @@ static int st_load(uint32_t obj, void *dst, uint32_t max)
     return (int)h.len;
 }
 
+#if BOARD_SMK37
+/* the payload in st_buf would put what reads as an update record at 0xF00 of its sector (base): "AT" at bytes 6..7 and the
+ * CRC-16 over bytes 2..79 at 0. The update loader clears such records below 0xC0000, which would damage the object: about
+ * one save in four thousand million, and that one is refused */
+static int st_like_record(uint32_t base, uint32_t len)
+{
+    const uint32_t at = SM_REC_AT - ST_PAYLOAD_OFF;
+    uint32_t i, k, c = 0;
+    uint8_t r[80];
+    if (base < SM_REC_LO || base >= SM_REC_HI || len <= at)
+        return 0;
+    for (i = 0; i < sizeof r; i++)
+        r[i] = at + i < len ? st_buf[at + i] : 0xFFu;
+    if (r[6] != 'A' || r[7] != 'T')
+        return 0;
+    for (i = 2; i < sizeof r; i++) {
+        c ^= (uint32_t)r[i] << 8;
+        for (k = 0; k < 8u; k++)
+            c = (c & 0x8000u ? (c << 1) ^ 0x1021u : c << 1) & 0xFFFFu;
+    }
+    return c == (r[0] | (uint32_t)r[1] << 8);
+}
+#endif
+
 /* st_buf's first len bytes -> copy `to` of obj, sequence seq (Hyperlands, Dec 22: on its own, so that one user preset
  * is changed inside its bank in st_buf: upreset.c up_put) */
 static int st_commit(uint32_t obj, uint32_t len, uint32_t seq, int to)
@@ -171,6 +217,12 @@ static int st_commit(uint32_t obj, uint32_t len, uint32_t seq, int to)
     st_hdr_t h;
     if (obj != OBJ_SETTINGS && own_held(obj == OBJ_AUTOSAVE ? OWN_SESSION : OWN_MUSIC))
         return -10;
+#if BOARD_SMK37
+    if (own_away)
+        return -10;
+    if (st_like_record(base, len))
+        return -11;
+#endif
     if ((rc = st_erase(base)) != 0)
         return rc;
     for (off = 0; off < len; off += 256u) {

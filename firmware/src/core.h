@@ -48,7 +48,11 @@ static uint32_t ow_bk_ms;                /* (its last request: 15 s without one,
 #ifndef STYLE_H
 #define STYLE_H "../../styles/hyperlands/style.h"
 #endif
+#include "words.h"                /* the controls' names on screen */
 #include STYLE_H
+#if BOARD_SMK37
+#include "smk_guide.h"            /* .. and the guide by them */
+#endif
 #ifdef STYLE_HALF_FRAMES          /* (Dec 23) the sound in longer pieces: 256 (5.8 ms) evens out the moments when many notes
                                   * start together, and leaves twice the time for whatever holds it up; a key sounds 3 to 6 ms later */
 #undef HALF_FRAMES
@@ -144,6 +148,10 @@ static volatile uint8_t ow_trim;
                                   * user found +1 dB on every track: Felucca's default there is 1) */
 #define P_EQM P_FTYPE
 #define P_EQH P_ATDST
+#if BOARD_SMK37
+#define P_TONE P_ATAMT           /* a track's TONE, dark .. bright, -64..+63 (KNOB BANK: fx.c smk_tone_run); the FM-1 keeps it and
+                                  * plays without it */
+#endif
 #define P_SGAIN P_ED_FX          /* FM-1 SK (Dec 6): the sound's own level, dB (-24..+9): the library's balance, set by a sound's
                                   * load (fx.c trk_lvl); the track's LEVEL stays the mix's. In P_ED_FX (unused by Felucca, SYNTH
                                   * 2's SUB once: SYNTH 2 is gone), so the formats stay as they are */
@@ -204,6 +212,9 @@ static volatile uint8_t ow_trim;
 #endif
 #ifndef STYLE_OLD_KITS       /* 0: the style offers none of Felucca's own drum kits: their code stays in the flash, for the fast memory */
 #define STYLE_OLD_KITS 1
+#endif
+#ifndef STYLE_ROW_PLAIN
+#define STYLE_ROW_PLAIN 0                   /* 1: ARRANGE's rows show their tracks as white numbers, a box only round a muted one */
 #endif
 #ifndef STYLE_EFFECT_AMOUNT
 #define STYLE_EFFECT_AMOUNT 64
@@ -601,4 +612,19 @@ static volatile uint32_t fm1_ms;  /* milliseconds since boot (TIMER4-based, TIME
 struct { uint32_t magic, failed, pending; } bootguard __attribute__((section(".noinit")));
 /* Hyperlands (Dec 29): the chip's two supply levels, VDC14 << 4 | SYSVDD (chip/fm1_sys.h): as the boot loader left them,
  * and as they are since main.c raised them (GLO > INFO; 0 on a computer) */
+#if BOARD_SMK37                                        /* (its main memory is full to the byte) */
+static struct { uint8_t now; } supply;
+#else
 struct { uint8_t boot, now; } supply;
+#endif
+#if BOARD_SMK37
+/* the last crash since power-on, for the red screen and GLO > INFO (main.c crash_take; count 0: none). Not with a style whose
+ * INFO has something else on K3 (STYLE_CUT_LOG) */
+#if !defined(STYLE_CUT_LOG)
+#define CRASH_LOG 1
+struct { uint32_t count, vec, pc, rets, emu, dbg, sp, ms; uint8_t cores, supply; } crash_log;
+#endif
+#endif
+#ifndef CRASH_LOG
+#define CRASH_LOG 0
+#endif

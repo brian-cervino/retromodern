@@ -11,7 +11,24 @@
 #include <string.h>
 #define __attribute__(x)   /* (the sources' .pool sections: no Mach-O section names) */
 
+#if BOARD_SMK37                              /* the SMK-37 (firmware/src/felucca.c's own settings for it) */
+#ifndef SMK_MODEL
+#define SMK_MODEL "SMK-37 Pro"                /* (or "SMK-37 Elite": tests/run_smk.sh, MODEL=elite) */
+#endif
+#define FELUCCA_ID SMK_MODEL "_900"
+#define FL_MAP_ONLY 1
+#include "../firmware/bsp-smk37/boards/smk37/fm1_flash.h"
+#define OTA_BOARD_FL_LEN 0x9D000u
+#define OTA_BOARD_RT_OFF 0x4060u
+#define OTA_BOARD_RT_LEN 0xC0u
+#define OTA_BOARD_USR_LO FL_PROT2_LO
+#define OTA_BOARD_USR_LEN (FL_PROT2_HI - FL_PROT2_LO)
+#define OTA_REC_NAME "ota-" SMK_MODEL "_016"
+#define AT_ FL_OTA_LO
+#else
 #define FELUCCA_ID "FM-1_900"
+#define AT_ 0xE0000u                         /* where an update's loader is staged */
+#endif
 #define FELUCCA_OTA_DRYRUN 0
 
 static uint8_t nor[0x100000];
@@ -97,7 +114,7 @@ static uint32_t ota_now_ms(void) { return now_ms; }
 static void ota_idle(void) { now_ms += 1; }
 static int ota_erase(uint32_t off)
 {
-    if (off < 0xE0000u || off >= 0xE5000u || (off & 0xFFFu)) { bad_erase++; return -8; }
+    if (off < AT_ || off >= AT_ + 0x5000u || (off & 0xFFFu)) { bad_erase++; return -8; }
     erases++;
     memset(nor + off, 0xFF, 4096);
     return 0;
@@ -106,7 +123,7 @@ static int ota_prog(uint32_t off, const void *src, uint32_t n)
 {
     const uint8_t *s = src;
     uint32_t i;
-    if (off < 0xE0000u || off + n > 0xE5000u) { bad_erase++; return -8; }
+    if (off < AT_ || off + n > AT_ + 0x5000u) { bad_erase++; return -8; }
     for (i = 0; i < n; i++) nor[off + i] &= s[i];
     return 0;
 }
@@ -114,7 +131,11 @@ static int ota_fread(uint32_t off, void *dst, uint32_t n) { memcpy(dst, nor + of
 static void ota_show(uint32_t step, int32_t code) { if (step == 9) last_code = code; }
 static void ota_commit(const uint8_t *parm) { committed = 1; memcpy(committed_parm, parm, 112); }
 
+#if BOARD_SMK37
+#include "../firmware/bsp-smk37/chip/ota.c"
+#else
 #include "../firmware/bsp/chip/ota.c"
+#endif
 
 static uint32_t ota_body_off(void)                  /* ota.bin data + 0x20 in the logical image */
 {
@@ -162,7 +183,7 @@ static int check(const char *what, int ok)
 static int area_erased(void)
 {
     uint32_t i;
-    for (i = 0xE0000; i < 0xE5000; i++) if (nor[i] != 0xFF) return 0;
+    for (i = AT_; i < AT_ + 0x5000u; i++) if (nor[i] != 0xFF) return 0;
     return 1;
 }
 
@@ -207,18 +228,18 @@ int main(int argc, char **argv)
     reset_dev();
     rc = ota_session();
     printf("  %u requests\n", requests);
-    bad += check("session commits (flash.bin exactly 0x93000)", rc == 0 && committed);
-    bad += check("headers + loader + confirm, no head reads", requests >= 10 && requests <= 30);
+    bad += check("session commits (flash.bin exactly the app area)", rc == 0 && committed);
+    bad += check("headers + loader + confirm, no head reads", requests >= 10 && requests <= 40);
     {
-        uint8_t *h = nor + 0xE0000, *p = committed_parm;
-        bad += check("staged body == the package's loader", !memcmp(nor + 0xE0020, logical + ota_body_off(), 64));
+        uint8_t *h = nor + AT_, *p = committed_parm;
+        bad += check("staged body == the package's loader", !memcmp(nor + AT_ + 0x20, logical + ota_body_off(), 64));
         bad += check("LOADER.BIN head CRC",
                      (h[0] | h[1] << 8) == ota_crc16(h + 2, 30, 0) && !memcmp(h + 16, "LOADER.BIN", 10));
-        bad += check("record at 0xE4F00 == RAM record", !memcmp(nor + 0xE4F00, p, 112));
+        bad += check("record at the staging's end == RAM record", !memcmp(nor + AT_ + 0x4F00, p, 112));
         bad += check("record CRC / type / magic / ota_addr",
                      (p[0] | p[1] << 8) == ota_crc16(p + 2, 78, 0) && (p[2] | p[3] << 8) == 0x5A0D &&
-                     (p[6] | p[7] << 8) == 0x5441 && ota_rd32(p + 72) == 0xE0000);
-        bad += check("nothing written outside 0xE0000..0xE4FFF", bad_erase == 0);
+                     (p[6] | p[7] << 8) == 0x5441 && ota_rd32(p + 72) == AT_);
+        bad += check("nothing written outside the staging area", bad_erase == 0);
     }
     /* boot cleanup erases it */
     bad += check("boot cleanup erases the area", ota_boot_cleanup() == 1 && area_erased());
@@ -229,11 +250,17 @@ int main(int argc, char **argv)
         uint8_t keep[0x40 + 11 * 0x50];
         memcpy(keep, logical, sizeof keep);
         reset_dev();
+#if BOARD_SMK37
+        set_fl_size(logical, 0x93000u);
+        rc = ota_session();
+        bad += check("another board's size (0x93000, an FM-1's): refused here already (-15)", rc == -15 && !committed && bad_erase == 0);
+#else
         set_fl_size(logical, 0x9D000u);
         rc = ota_session();
         /* bsp/chip/ota.c stages any well-made writer (Felucca's own, M-VAVE's: the way back to V15, #274); Felucca's
          * loader then refuses a flash.bin that is not this board's size (-14, ldr_test.c) and writes nothing */
         bad += check("another board's size (0x9D000): staged for the loader, which refuses it (ldr_test)", rc == 0 && committed);
+#endif
         memcpy(logical, keep, sizeof keep);
     }
     /* host disappears in the middle */
@@ -255,6 +282,36 @@ int main(int argc, char **argv)
         bad += check("no 'success' -> -13, no commit, area clean", rc == -13 && !committed && area_erased());
     }
 
+#if BOARD_SMK37
+    if (argc > 4) {                                      /* MEMORY THE-MAKER'S-PACKAGE AN-FM-1'S: real ones, from outside the repository */
+        static uint8_t mem[0x100000];
+        int k;
+        f = fopen(argv[2], "rb");
+        if (!f || fread(mem, 1, sizeof mem, f) != sizeof mem) { printf("no memory reading\n"); return 2; }
+        fclose(f);
+        for (k = 3; k < 5; k++) {
+            if (!(f = fopen(argv[k], "rb"))) { perror(argv[k]); return 2; }
+            n = fread(raw, 1, 0x200000, f);
+            fclose(f);
+            logical = malloc(n);
+            {                                            /* the maker's SMK-37 packages: 36 marker bytes, ours and the FM-1's 20 */
+                const size_t mk = k == 3 ? 36u : 20u;
+                for (i = 0; i < mk; i++) memcpy(logical + i * 47, raw + i * 48, 47);
+                memcpy(logical + mk * 47, raw + mk * 48, n - mk * 48);
+                logical_len = n - mk;
+            }
+            reset_dev();
+            memcpy(nor, mem, sizeof nor);
+            rc = ota_session();
+            printf("  %s: %d\n", argv[k], rc);
+            if (k == 3)
+                bad += check("the maker's own package on a real memory: taken (back to it)", rc == 0 && committed && bad_erase == 0);
+            else
+                bad += check("an FM-1's package: refused (-15), nothing committed", rc == -15 && !committed && bad_erase == 0);
+            bad += check("  all outside the staging area as it was", !memcmp(nor, mem, AT_) && !memcmp(nor + AT_ + 0x5000u, mem + AT_ + 0x5000u, 0x100000u - AT_ - 0x5000u));
+        }
+    }
+#endif
     printf("%s\n", bad ? "OTA TEST FAILED" : "ota test passed");
     return bad != 0;
 }

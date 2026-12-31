@@ -1092,7 +1092,7 @@ static int project_restore_runtime(const project_t *input)
     motion_base_valid = 0;
     ui.song_row = 0;
     for (i = 0; i < G_COUNT; i++)
-        if (i != G_SLOT && i != G_LOAD && i != G_SAVE)
+        if (i != G_SLOT && i != G_LOAD && i != G_SAVE && !(i == G_CLOCK && (ow_mout & 0x20u)))   /* (LINK, ow_link.c: CLOCK IN stays) */
             song.g[i] = (int16_t)clamp(p->g[i], GP[i].min, GP[i].max);
     for (k = 0; k < NTRK; k++)                          /* MIDI IN TRACK's channels (1.5.5; 0, channels 1..4, before) */
         song.mch[k] = (uint8_t)(p->mch[k] < MCH_N ? p->mch[k] : 0u);
@@ -1215,10 +1215,17 @@ static void persist_boot(void)                    /* before settings_init / pane
     persist_t p;
     uint32_t f = irq_save();
     uint32_t flash_id = FL_FAR(fl_jedec_ram)();
+#if BOARD_SMK37
+    flash_ok = FL_JEDEC_OK(flash_id) ? 1u : 0u;
+#else
     flash_ok = flash_id == 0x856014u || flash_id == 0xB36014u; /* known 1 MiB parts, else RAM-only */
+#endif
     irq_restore(f);
     if (!flash_ok)
         return;
+#if BOARD_SMK37
+    own_scan();                                    /* (whose the store is, before anything in it is read) */
+#endif
     fl_plain_window_init();                        /* flash above 0x93000 reads as plaintext through XIP
                                                     * (user sample sets are played from there) */
 #if FELUCCA_SLICE
@@ -1234,7 +1241,9 @@ static void persist_boot(void)                    /* before settings_init / pane
         if (settings_import(&p, n))
             persist_saved = p;
     }
+#if !BOARD_SMK37
     own_scan();                                    /* (before anything of the music is written) */
+#endif
     {   /* projects: fill empty RAM slots from flash, so the slot list is right after power-on */
         uint32_t i;
         for (i = 0; i < 4u; i++)
@@ -1307,6 +1316,10 @@ static void settings_poll(void)
 #if FELUCCA_SLICE
     slc_store_poll();                              /* SLICE's slices edited on the SLICES page */
 #endif
+#if BOARD_SMK37
+    if (own_away)                                  /* (the store is not ours: kept for when it is) */
+        return;
+#endif
     if (!persist_pending || !flash_ok || transport_busy() ||
         (persist_pending == 2u && (uint32_t)(fm1_ms - persist_retry_ms) < 1000u))
         return;
@@ -1371,7 +1384,7 @@ static uint32_t as_mix(uint32_t h, const void *p, uint32_t n)   /* FNV-1a, conti
 }
 
 /* what an autosave would hold, hashed (no copy, no RAM): project_capture's values */
-static uint32_t autosave_sig(void)
+static uint32_t project_sig(int song_only)
 {
     uint32_t h = 2166136261u, i, j;
     for (i = 0; i < NTRK; i++) {
@@ -1386,7 +1399,8 @@ static uint32_t autosave_sig(void)
         h = as_mix(h, fm6_patch[i], sizeof fm6_patch[i]);
     }
     for (i = 0; i < G_COUNT; i++)
-        if (i != G_SLOT && i != G_NAME && i != G_LOAD && i != G_SAVE)
+        if (i != G_SLOT && i != G_NAME && i != G_LOAD && i != G_SAVE &&
+            !(i == G_BPM && (song_only || song.g[G_CLOCK])) && !(i == G_CLOCK && song_only))   /* (a tempo followed is not an edit) */
             h = as_mix(h, &song.g[i], sizeof song.g[i]);
     h = as_mix(h, song.mch, sizeof song.mch);           /* (1.5.5: MIDI IN TRACK's channels, the project's) */
     h = as_mix(h, &motion, sizeof motion);
@@ -1402,9 +1416,22 @@ static uint32_t autosave_sig(void)
 
 /* 1.8: the music as a stored project holds it, when it last was one (a PROJECT load or save, CLEAR ALL, power-on):
  * PROJECT LOAD asks first when it has changed since (ui_input.c CF_LOAD_PROJ) */
+static uint32_t autosave_sig(void) { return project_sig(0); }
 static uint32_t proj_kept;
-static void proj_kept_now(void) { proj_kept = autosave_sig(); }
-static int proj_changed(void) { return autosave_sig() != proj_kept; }
+/* (Dec 30) the tempo and CLOCK IN apart: following another device is no change to the song, nor is CLOCK IN with LINK on
+ * (it stays through a load then): or the first song told would find changes not saved */
+static int16_t proj_kept_g[2];
+static void proj_kept_now(void)
+{
+    proj_kept = project_sig(1);
+    proj_kept_g[0] = song.g[G_BPM];
+    proj_kept_g[1] = song.g[G_CLOCK];
+}
+static int proj_changed(void)
+{
+    return project_sig(1) != proj_kept || (song.g[G_BPM] != proj_kept_g[0] && !song.g[G_CLOCK]) ||
+           (song.g[G_CLOCK] != proj_kept_g[1] && !(ow_mout & 0x20u));
+}
 
 /* nothing going on that an erase (the audio stopped ~40 ms) would be heard in, or would race */
 static int autosave_quiet(void)
@@ -1412,6 +1439,10 @@ static int autosave_quiet(void)
     uint32_t k, i;
     if (transport_busy() || fm1_in.notes || fm1_in.buttons)
         return 0;
+#if BOARD_SMK37
+    if (SMK_DOWN)
+        return 0;
+#endif
     for (k = 0; k < NTRK; k++)
         for (i = 0; i < NVOICE; i++)
             if (trk[k].v[i].active)

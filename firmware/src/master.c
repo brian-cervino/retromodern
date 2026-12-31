@@ -5,6 +5,26 @@
  * the keys, live from the audio ISR at once, sounded loud under the splash with the knob turned down).
  * master_knob: the pot x16, smoothed per UI frame (master_poll) */
 static int32_t master_knob = 512 * 16;
+#if BOARD_SMK37
+/* the SMK-37 has no pot: K8 turns a level of our own, shown as it turns (after every start the same one) */
+static void master_poll(void)
+{
+    int32_t d = smk_knobs_on() ? 0 : fm1_enc_take(SMK_ENC_VOLUME);   /* (KNOB BANK held: K8 is track 4's) */
+    if (d) {
+        smk_volume = clamp(smk_volume + d * 24, 0, 1023);
+        panel_moved = 1;                                /* (SCREEN OFF: a knob turned) */
+        if (!kb_boot_hold)
+            smk_meter("VOLUME", (uint32_t)(smk_volume * 100 + 511) / 1023u);
+    }
+    master_knob += (smk_volume * 16 - master_knob) / 8;
+    song.master_q12 = master_of_pot((uint32_t)(master_knob / 16));
+}
+static void master_boot(void)
+{
+    master_knob = smk_volume * 16;
+    song.master_q12 = master_of_pot((uint32_t)smk_volume);
+}
+#else
 static void master_poll(void)
 {
 #ifdef KT_ROWKEYS
@@ -31,3 +51,4 @@ static void master_boot(void)
         }
     }                                                   /* (no reading: felucca_init's level, the loop glides on) */
 }
+#endif

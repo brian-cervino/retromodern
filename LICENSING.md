@@ -47,6 +47,14 @@ MPL-2.0 too: a port of charlesvestal's fm1-base (<https://github.com/charlesvest
 `lib/touch.c`, MPL-2.0). The firmware built with them is GPL-3.0-only as a whole; the MPL files stay MPL-2.0, and
 their source is part of Felucca's complete source as the engines' is.
 
+The version for the M-VAVE SMK-37 Pro and Elite (`BOARD=smk37 tools/build.py`) takes the same project's branch for that keyboard,
+`smk37-inhouse`, as the submodule `firmware/bsp-smk37/` (MPL-2.0 too, its authors in its own `NOTICE`), with its update
+loader. The places of the pads' lights were checked against makkuro's (genkigenki) Felucca for the SMK-37
+(<https://github.com/genkigenki/Felucca>, branch `smk37`, GPL-3.0), and the hardware's facts against
+<https://github.com/genkigenki/fm1-to-smk37> and M-VAVE's <https://github.com/m-vave/smk37_open>. The SMK-37's
+screen settings (voltages and brightness curves, `firmware/src/lcd.c`) are the values in M-VAVE's `smk37_open` (GPL-3.0); no file of
+M-VAVE's is in this repository.
+
 You may use, study, change and share Felucca under the GPL. If you distribute Felucca, or
 firmware derived from it, you must also give your recipients its complete corresponding
 source under the same licence. That includes devices that ship with modified Felucca inside.

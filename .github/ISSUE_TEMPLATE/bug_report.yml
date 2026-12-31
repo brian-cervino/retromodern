@@ -31,6 +31,8 @@ body:
       label: Where did it happen?
       options:
         - On the FM-1
+        - On the SMK-37 Pro
+        - On the SMK-37 Elite
         - Installing or updating
         - Sequencer on the website
         - Editor on the website
@@ -43,8 +45,8 @@ body:
     id: version
     attributes:
       label: Which version of RetroModern do you have?
-      description: Tap GLO on the FM-1 and go to the last menu, INFO. If you can't get there, write "don't know".
-      placeholder: "1.0"
+      description: On the FM-1, tap GLO and go to the last menu, INFO. On the SMK-37, press GLOBE until you reach INFO. If you can't get there, write "don't know".
+      placeholder: "1.1.2"
     validations:
       required: true
   - type: textarea

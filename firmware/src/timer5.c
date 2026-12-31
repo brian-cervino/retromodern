@@ -29,6 +29,9 @@ void fm1_timer5_irq(void)
     }
     if (usb_due)
         owed |= 1u;                             /* 2 kHz: all USB SIE traffic lives here */
+#if BOARD_SMK37
+    smk_midi_tick();                            /* the MIDI OUT jack: a byte at most */
+#endif
 #if FELUCCA_UART
     if (sub % 5u == 2u)
         uart_midi_poll();                       /* 2 kHz, including during audio: <= 2 new wire bytes per poll */

@@ -21,7 +21,10 @@ enum { TL_CLEAR, TL_REV, TL_LEFT, TL_RIGHT, TL_RANDOM, TL_COOK, TL_BEAT, TL_EUCL
 #else
 #define TL_POOL __attribute__((section(".pool")))
 #endif
+#define TL_OPEN (!FM1SK_UI)                            /* (no layer opens under our UI: its copy is left out, 1 KB) */
+#if TL_OPEN
 static struct { step_t step[NSTEP]; motion_store_t mo; } tl_open TL_POOL;
+#endif
 
 static uint32_t tl_len(const track_t *t) { return (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP); }
 static uint32_t tl_rnd(uint32_t n) { return n ? rng() % n : 0u; }

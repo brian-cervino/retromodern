@@ -57,6 +57,7 @@ void isr_alnk0(void) {}
 #include "../../firmware/src/audio.c"
 
 /* ------------------------------------------------------------ the panel --- */
+#if !BOARD_SMK37                         /* (the SMK-37's: tests/smk_host.h) */
 #define FM1_NCOL 11u
 static const int8_t FM1_KEYMAP[6][FM1_NCOL] = {      /* as bsp/boards/fm1/fm1_input.h: key id at (column, row bit) */
     {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1},
@@ -122,6 +123,9 @@ static uint32_t fm1_input_note_edges(void) { uint32_t n = web_notes_pressed; web
 static int32_t fm1_enc_take(uint32_t e) { int32_t s = web_enc_steps[e % 7u]; web_enc_steps[e % 7u] = 0; return s; }
 static void fm1_input_init(void) {}
 static void fm1_input_tick(void) {}
+#else
+static uint32_t web_ticks_due;                  /* the scan, a frame (1.6 ms) at a time */
+#endif
 static void fm1_wdt_feed(void) {}
 static void fm1_irq_off(void) {}
 static void fm1_irq_on(void) {}
@@ -129,10 +133,14 @@ static void fm1_irq_on(void) {}
 /* ----------------------------------------------------------- the screen --- */
 static uint16_t web_fb[240 * 240];       /* RGB565 as the panel gets it (high byte first) */
 static uint32_t web_draws;
+#include "../../firmware/src/ow_bw.h"
 static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
 {
     uint32_t i, j;
-    uint16_t sw = (uint16_t)((c >> 8) | (c << 8));
+    uint16_t sw;
+    if (ow_bw)                          /* (as lcd.c) */
+        c = ow_bw_px(c);
+    sw = (uint16_t)((c >> 8) | (c << 8));
     for (j = 0; j < h && y + j < 240u; j++)
         for (i = 0; i < w && x + i < 240u; i++)
             web_fb[(y + j) * 240u + x + i] = sw;
@@ -165,6 +173,9 @@ static void lcd_init(void) {}
 #include "../../firmware/src/ui_graph.c"
 #include "../../firmware/src/ui_draw.c"
 #include "../../firmware/src/ui_menu.c"
+#if BOARD_SMK37
+#include "../../firmware/src/smk_panel.c"
+#endif
 #include "../../firmware/src/ui_input.c"
 #include "../../firmware/src/ui_layer.c"
 
@@ -182,6 +193,9 @@ static int st_erase(uint32_t off)
 {
     if (off >= sizeof nor || 4096u > sizeof nor - off)
         return -8;
+#if BOARD_SMK37
+    smk_wrote(off & ~4095u, 4096, 1);
+#endif
     memset(nor + (off & ~4095u), 0xFF, 4096);
     web_flash_writes++;
     return 0;
@@ -192,6 +206,9 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)       /* NOR: a wr
     uint32_t i;
     if (off >= sizeof nor || n > sizeof nor - off)
         return -8;
+#if BOARD_SMK37
+    smk_wrote(off, n, 0);
+#endif
     for (i = 0; i < n; i++)
         nor[off + i] &= s[i];
     web_flash_writes++;
@@ -202,15 +219,18 @@ static void irq_restore(uint32_t f) { (void)f; }
 static uint32_t fl_jedec_ram(void) { return 0x856014u; }             /* the FM-1's part (project.c) */
 static void fl_plain_window_init(void) {}
 #define FL_FAR(fn) (fn)
+#if BOARD_SMK37
+static int st_mark_gone(void) { return st_erase(0xEA000u); }   /* (storage_hw.c's) */
+#endif
 #include "../../firmware/src/storage.c"
 #include "../../firmware/src/upreset.c"
 #include "../../firmware/src/project.c"
 
 /* ------------------------------------------------- main.c and its HAL --- */
 #if FELUCCA_CPU2
-typedef struct { uint32_t magic, count, vec, pc, emu, dbg, rets, core; } fm1_crash_t;
+typedef struct { uint32_t magic, count, vec, pc, emu, dbg, rets, sp, uptime_ms, core; } fm1_crash_t;
 #else
-typedef struct { uint32_t magic, count, vec, pc, emu, dbg, rets; } fm1_crash_t;
+typedef struct { uint32_t magic, count, vec, pc, emu, dbg, rets, sp, uptime_ms; } fm1_crash_t;
 #endif
 #define FM1_CRASH_MAGIC 0x43525348u
 static fm1_crash_t fm1_crash;                     /* (none: main.c boot_leds runs the sweep) */
@@ -228,10 +248,18 @@ static void fm1_reboot(void) {}
 #define FM1_P3_PR_PWR 0u
 static void fm1_p33_or(uint32_t a, uint8_t d) { (void)a; (void)d; }
 static void fm1_core_reset(void) {}
+#if BOARD_SMK37                                       /* the supplies: as the boot loader leaves them, up only */
+static uint32_t web_vdc14 = 3u, web_sysvdd = 11u;
+static uint32_t fm1_vdc14(void) { return web_vdc14; }
+static uint32_t fm1_sysvdd(void) { return web_sysvdd; }
+static void fm1_vdc14_raise(uint32_t l) { if (l > web_vdc14) web_vdc14 = l; }
+static void fm1_sysvdd_raise(uint32_t l) { if (l > web_sysvdd) web_sysvdd = l; }
+#else
 static uint32_t fm1_vdc14(void) { return 0; }    /* (no supplies here) */
 static uint32_t fm1_sysvdd(void) { return 0; }
 static void fm1_vdc14_raise(uint32_t l) { (void)l; }
 static void fm1_sysvdd_raise(uint32_t l) { (void)l; }
+#endif
 static void fm1_enter_uboot(void) {}
 static void fm1_guard_lock_top(void) {}
 static void fm1_irq_enable_all(void) {}
@@ -279,6 +307,9 @@ static void web_power_on(void)
     felucca_dbg.magic = DBG_MAGIC;
     fm1_input_init();
     fm1_adc_init();
+#if BOARD_SMK37
+    smk_input_start();                    /* main.c */
+#endif
     panel_init();
     felucca_init();
     master_boot();                        /* main.c (#137): the pot's level from the first block */
@@ -303,6 +334,9 @@ static void web_frame(void)
     autosave_poll();
     ui_leds();
     ui_draw();
+#if BOARD_SMK37
+    smk_pads_send();
+#endif
 }
 
 /* output ring, stereo float, filled by web_ms, drained by web_render */
@@ -316,6 +350,10 @@ static void web_ms(void)
     fm1_ms++;
     web_ticks += 1000u * FM1_TICKS_PER_US;
     web_samples_due += FS;
+#if BOARD_SMK37
+    for (web_ticks_due += 5u; web_ticks_due >= 8u; web_ticks_due -= 8u)
+        fm1_input_tick(), smk_midi_tick(), smk_midi_tick(), smk_midi_tick(), smk_midi_tick();   /* (the jack: 2.5 bytes a ms) */
+#endif
     while (web_samples_due >= 1000u * HALF_FRAMES) {      /* an I2S half: the audio ISR renders it */
         uint32_t k;
         const int32_t *o = &abuf[web_half * HALF_WORDS];
@@ -376,6 +414,7 @@ EXPORT void web_boot(void)
         web_power_on();
 }
 
+#if !BOARD_SMK37
 /* input, by the printed labels: buttons bit b = B_FX .. B_OCTUP (panel.c), keys bit k = key k (F3 .. G5),
  * encoders by role (EN_SELECT .. EN_K4), MASTER 0..1023 */
 static uint32_t web_btn_labels, web_key_mask;
@@ -403,6 +442,7 @@ EXPORT void web_enc(uint32_t role, int32_t n)
     if (role < NE)
         web_enc_steps[panel.enc[role] % 7u] += n * panel.dir[role];
 }
+#endif
 EXPORT void web_master(uint32_t v) { web_master_adc = v > 1023u ? 1023u : v; }
 /* a channel message from Web MIDI, as a USB-MIDI packet arrives (usb.c midi_enqueue): 0 = the ring was full */
 EXPORT uint32_t web_midi(uint32_t status, uint32_t d1, uint32_t d2)
@@ -412,6 +452,7 @@ EXPORT uint32_t web_midi(uint32_t status, uint32_t d1, uint32_t d2)
     return (uint32_t)midi_enqueue((status >> 4) | status << 8 | (d1 & 127u) << 16 | (d2 & 127u) << 24, 1);
 }
 
+#if !BOARD_SMK37
 /* the LEDs: bit b = the button labelled b lit (bit 14: PLAY's green), keys bit k; the dim glow and the breath alike */
 static uint32_t led_on(const uint8_t *l, uint32_t id)
 {
@@ -460,6 +501,7 @@ EXPORT uint8_t *web_anim_levels(void)
                                                                           web_anim_glow);
     return lv;
 }
+#endif
 
 /* for the test and the bench (web/emu/emu_test.mjs), a heavy song straight into the tracks (as hostsim's
  * renders set them): T1 FM6 PAD, T2 PHYS DRONE STRING (SYMP), T3 GRAIN CLOUD PAD, 4-note chords on all 16

@@ -2,9 +2,9 @@
 /* the library's levels, dB (P_SGAIN), by factory place, for the banks kept whole (FM6's eight; Caravel's DRONE and ENSEMB when built): tools/trim_banks.py */
 static const int8_t DRONE_LIBGAIN[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 static const int8_t ENS_LIBGAIN[14] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-static const int8_t FM6_LIBGAIN[30] = {1, 6, 3, 3, -4, -2, 1, 1, 0, 0, 0, -6, -11, -7, -8, -5, -3, -1, 3, -2, -3, 0, -2, -6, -3, -5, -2, 9, 5, 9};   /* (FM6's eight: OW_PATCHES) */
+static const int8_t FM6_LIBGAIN[30] = {2, 5, 3, 2, -6, -3, 1, 1, 0, -1, -2, -6, -11, -7, -8, -5, -6, -3, 1, -4, -7, -1, -4, -7, -6, -5, -4, 9, 5, 9};   /* (FM6's eight: OW_PATCHES) */
 static const int8_t MD_LIBGAIN[21] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};   /* (MONO's: eng_mono.c MD_PRESETS) */
-static const int8_t OBV_LIBGAIN[27] = {2, 3, 3, 9, -7, -2, -3, 1, -3, 0, 0, 1, 4, 9, 9, -7, -4, -11, -7, -11, -16, -6, 6, 7, 0, -8, -18};   /* (OBERVAVE's: obv_lib.h, tools/gen_obv_lib.py) */
+static const int8_t OBV_LIBGAIN[27] = {4, 3, 3, 9, -7, -6, -4, 1, -3, -1, -1, -1, 4, 9, 9, -6, -3, -10, -4, -11, -15, -6, 7, 5, -2, -4, -17};   /* (OBERVAVE's: obv_lib.h, tools/gen_obv_lib.py) */
 /* the bigger tone on FM6, MONO, OBERVAVE (tools/trim_banks.py tone3): DIST CHORUS DELAY REVERB SPREAD at least,
  * the engine's two (OBERVAVE: CUT, DETUNE; MONO: DRIFT; FM6: MLVL, DTUN) added (ui.c lib_tone) */
 static const int8_t FM6_LIBTONE[30][7] = {{0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}};

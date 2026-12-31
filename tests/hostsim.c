@@ -27,7 +27,11 @@
 #undef memset
 #undef memcpy
 #undef memcmp
+#if BOARD_SMK37
+#include "smk_host.h"
+#else
 static struct { volatile uint32_t notes, buttons, pressed; } fm1_in;      /* (pressed: an edge not taken yet, ow_test.c) */
+#endif
 #include "../firmware/src/core.h"
 #include "../firmware/src/engines.c"
 #include "../firmware/src/params.c"
@@ -36,7 +40,14 @@ static struct { volatile uint32_t notes, buttons, pressed; } fm1_in;      /* (pr
 #include "../firmware/src/effect_slot.h"
 #include "../firmware/src/fx.c"
 static void fm1_delay_ms(uint32_t ms) { (void)ms; }
+#if BOARD_SMK37
+#define midi_out_event usb_midi_out_event      /* (as firmware/src/felucca.c) */
 #include "../firmware/bsp/chip/usb.c"
+#undef midi_out_event
+#include "../firmware/src/smk_midi.c"
+#else
+#include "../firmware/bsp/chip/usb.c"
+#endif
 #include "../firmware/src/midi_uart.c"                /* TRS MIDI IN: its parser (um_byte) feeds midi_in_q */
 #include "../firmware/src/song_chain.c"
 #include "../firmware/src/seq.c"

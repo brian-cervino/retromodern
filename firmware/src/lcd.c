@@ -7,6 +7,7 @@
  * to its source buffer (lcd_sync), waits for it, so the main loop works
  * while the last strip of a frame goes out. */
 /* pins and SPI1: bsp/boards/fm1/fm1_lcd_hw.h */
+#include "ow_bw.h"
 #ifndef LCD_BAUD
 #define LCD_BAUD 4u                /* lsb/(BAUD+1): 4 = 12 MHz */
 #endif
@@ -70,7 +71,10 @@ static uint16_t lcd_fillbuf[240];
 
 static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
 {
-    uint32_t i, n, k, sw = (uint16_t)((c >> 8) | (c << 8));
+    uint32_t i, n, k, sw;
+    if (ow_bw)
+        c = ow_bw_px(c);
+    sw = (uint16_t)((c >> 8) | (c << 8));
     if (!w || !h || x >= 240u || y >= 240u || ow_dg_mute)
         return;
     if (x + w > 240u)
@@ -107,6 +111,20 @@ static const uint8_t LCD_SEQ[] = {
     0x00, 1, 120,
     0x3A, 1, 0x55,               /* COLMOD: RGB565 */
     0x36, 1, 0x00,               /* MADCTL: top-left origin, RGB order */
+#if BOARD_SMK37
+    /* its panel's voltages, 60 Hz and brightness curves, as the maker's own firmware sends them (M-VAVE's smk37_open, GPL-3.0):
+     * without them the dark colours came out pale blue */
+    0xB2, 5, 0x0C, 0x0C, 0x00, 0x33, 0x33,
+    0xB7, 1, 0x35,
+    0xBB, 1, 0x32,
+    0xC2, 1, 0x01,
+    0xC3, 1, 0x15,
+    0xC4, 1, 0x20,
+    0xC6, 1, 0x0F,
+    0xD0, 2, 0xA4, 0xA1,
+    0xE0, 14, 0xD0, 0x08, 0x0E, 0x09, 0x09, 0x05, 0x31, 0x33, 0x48, 0x17, 0x14, 0x15, 0x31, 0x34,
+    0xE1, 14, 0xD0, 0x08, 0x0E, 0x09, 0x09, 0x05, 0x31, 0x33, 0x48, 0x17, 0x14, 0x15, 0x31, 0x34,
+#endif
     0x21, 0,                     /* INVON: IPS panel */
     0x13, 0,                     /* NORON */
 };

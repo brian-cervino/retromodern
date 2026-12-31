@@ -66,6 +66,7 @@ int main(int c, char **v)
         note_at(&trk[1], k * 16u, CH[k], 4, 15, 85); }
     for (s = 0; s < sizeof ML / 3; s++) note_at(&trk[2], ML[s][0], &ML[s][1], 1, ML[s][2], 105);
     for (s = 0; s < 64u; s++) { uint32_t b = s % 16u; if (b == 0 || b == 7 || b == 10) grid_hit(&trk[3], s, LK, 1); if (b == 4 || b == 12) grid_hit(&trk[3], s, 1, 1); if (b % 2u == 0) grid_hit(&trk[3], s, 3, 1); }
+    if (getenv("BW")) ow_prefs |= OWP_BW, ow_bw = 1;       /* GLO > SCREEN > B & W */
     song.g[G_BPM] = 100; song.master_q12 = 4096; song.sel = 2; pcm = malloc(sizeof(float) * 2u * 44100u * 30u);
     int nf = 120; if (getenv("SONG")) { int q = atoi(getenv("SONG")) - 1; if (!piece(q)) return 1; nf = (int)(128 * 15000.0 / PC_[q].bpm / 79.8186 + 0.5); }
     if (getenv("DRUMS")) {                                   /* 1: a beat and nothing else; 2: then the chords, the bass and the tune join, two bars apart */

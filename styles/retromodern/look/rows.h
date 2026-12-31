@@ -16,6 +16,7 @@ static void li_rows(int all)
     static uint8_t lit[NTRK], was[NTRK];
     static float lvl[NTRK];
     uint32_t i, k, now = fm1_ms;
+    const int32_t NX = PG_BKW ? 74 : 58;                       /* the name, past its bank's square */
     float e2[NTRK];
     for (i = 0; i < NTRK; i++) {
         const track_t *t = &trk[i];
@@ -76,14 +77,14 @@ static void li_rows(int all)
         }
         for (k = nb; k-- > 0;) {
             w = text_w(&AF_S, bd[k]) + 8;
-            if (right - w < 74 + text_w(&AF_M, nm) + 6) continue;
+            if (right - w < NX + text_w(&AF_M, nm) + 6) continue;
             right -= w;
             cv_frame(right, 6, w, 15, dm);
             cv_free_text(right + 4, 7, &AF_S, bd[k], dm, bg, w);
             right -= 4;
         }
-        cv_rect(58, 10, 10, 10, q ? li_mix(pg_bank(ow_trk_cat(t)), bg, 8) : pg_bank(ow_trk_cat(t)));     /* its sound bank's colour */
-        cv_free_text(74, 6, &AF_M, nm, fg, bg, right - 74);
+        if (PG_BKW) cv_rect(58, 10, 10, 10, q ? li_mix(pg_bank(ow_trk_cat(t)), bg, 8) : pg_bank(ow_trk_cat(t)));     /* its sound bank's colour */
+        cv_free_text(NX, 6, &AF_M, nm, fg, bg, right - NX);
         for (k = 0; k < 16u; k++) {
             const step_t *e = &t->step[(b0 + (int32_t)k) % len];
             int hit = e->time == ST_NOTE, cur = song.playing && (int32_t)k == (pos & 15), r;

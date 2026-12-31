@@ -37,10 +37,25 @@ static const uint16_t SCALE_MASK[] = {
 };
 
 #define KB_SILENT 255u
+#if BOARD_SMK37                          /* 37 keys, each with its velocity (smk_board.h) */
+#define KB_VEL(k) smk_v[k]
+#define KB_ANY() ((fm1_in.notes & ~kb_layer) | smk_out)
+#define KB_OUTER SMK_DOWN
+#define KB_PACKS(key) ((key) && (key) <= 27u)   /* (held_key has room for the FM-1's keys: the outer ones play as they came) */
+static int smk_sounds(track_t *t, uint32_t x);     /* (smk_keys.c) */
+#define KB_SOUNDS(t, x) smk_sounds(t, x)
+#else
+#define KB_N 27u
+#define KB_VEL(k) kb_vel
+#define KB_ANY() (fm1_in.notes & ~kb_layer)
+#define KB_OUTER 0u
+#define KB_PACKS(key) (key)
+#define KB_SOUNDS(t, x) midi_local_held(t, x)
+#endif
 static uint32_t kb_prev;
 static volatile uint8_t kb_boot_hold;    /* #137: set from power-on to the end of the splash (main.c): the keys sound nothing,
                                           * and one held across its end stays silent until it is let go and pressed again */
-static uint8_t kb_note[27], kb_trk[27];  /* per key: the note it started and on which track */
+static uint8_t kb_note[KB_N], kb_trk[KB_N];  /* per key: the note it started and on which track */
 /* FM-1 SK: HOLD (SEL on a synth track, ow_ui.c): a key's note latches (its release is ignored), up to 4 a track; the key
  * pressed again lets it go (on the track holding it); ow_hold_off: the UI lets a track's held notes go (SEL again) */
 static volatile uint8_t ow_hold, ow_hold_off;
@@ -205,7 +220,7 @@ static void arp_add(track_t *t, uint32_t note)
          * key, so TRN, ROOT, SCALE and QNT reach the notes the arp holds (arp_list); the octave stays the one it was
          * pressed in. Anything else (MIDI IN) plays as it came, as before */
         uint8_t *hk = held_key[trk_index(t)];
-        hk[t->nheld] = in_key && song.grid != 1u && kb_engine(t, k) < 0
+        hk[t->nheld] = KB_PACKS(in_key) && song.grid != 1u && kb_engine(t, k) < 0
                            ? (uint8_t)(in_key | (uint32_t)(song.octave + 3) << 5) : 0u;
         held_dt[trk_index(t)][t->nheld] = (int8_t)(hk[t->nheld] ? (int32_t)note - kb_note[k] : 0);
         t->held[t->nheld++] = (uint8_t)note;
@@ -281,7 +296,7 @@ static int rec_on(const track_t *t) { return (((song.rec & ~step_record_mask) >>
  * (ow_ui.c ow_live_now). WRITE takes the FM-1's own keys only (not MIDI IN, not an ARP left latched), and no knob moves */
 #if FM1SK_UI
 static volatile uint8_t ow_live;
-static int rec_notes(const track_t *t) { return rec_on(t) || (((ow_live >> trk_index(t)) & 1u) && song.playing && !CHAIN_RUN && (fm1_in.notes & ~kb_layer)); }
+static int rec_notes(const track_t *t) { return rec_on(t) || (((ow_live >> trk_index(t)) & 1u) && song.playing && !CHAIN_RUN && KB_ANY()); }
 #else
 #define rec_notes rec_on
 #endif
@@ -876,12 +891,12 @@ static __attribute__((noinline)) void perf_key_remap(void)
  * holds already sounds: it is not started again (nor sent to MIDI OUT); the key keeps its notes */
 static void key_on(uint32_t k, track_t *t)
 {
-    uint32_t n = chord_build(t, kb_note[k], kb_chord[k]), i, mc = trk_midi_ch(trk_index(t)), vel = kb_vel;
+    uint32_t n = chord_build(t, kb_note[k], kb_chord[k]), i, mc = trk_midi_ch(trk_index(t)), vel = KB_VEL(k);
     kb_chn[k] = 0;
     in_key = (uint8_t)(k + 1u);                     /* (the arp keeps the key: arp_add) */
     for (i = 0; i < n; i++) {
         uint32_t x = kb_chord[k][i];
-        if (midi_local_held(t, x))
+        if (KB_SOUNDS(t, x))
             continue;
         input_on(t, x, vel);
         if (!(ow_mout & 2u))                        /* (FM-1 SK: GLO NOTES OUT) */
@@ -927,6 +942,9 @@ static __attribute__((noinline)) void kb_lat(uint32_t k)
 }
 #endif
 
+#if BOARD_SMK37
+#include "smk_keys.c"
+#else
 static void keyboard_block(void)
 {
     uint32_t cur = fm1_in.notes, ch, k;
@@ -1023,6 +1041,7 @@ static void keyboard_block(void)
     }
     kb_prev = cur;
 }
+#endif
 
 /* 1.8 AFTERTOUCH: each key's pressure (kt_p, 0..127 by its track's SENS; keytouch.c writes it from the main loop and
  * bumps kt_seq; the host builds: always 0) to its track's AT, the most of the keys playing it, and to MIDI OUT as
@@ -1053,7 +1072,8 @@ static void seq_start(void)
     uint32_t i;
     midi_grid_reset();
     if ((ow_mout & 1u) && !song.g[G_CLOCK]) {           /* (FM-1 SK: CLOCK OUT: START, the pulses from here) */
-        ow_clk_acc = 0;
+        ow_clk_acc = beat_samples() / 24u;              /* (the first pulse is the first beat's, in the next block: a pulse
+                                                         * later, whoever follows plays that much late) */
         ow_rt(0xFAu);
     }
     motion_begin();
@@ -1618,6 +1638,9 @@ static track_t *midi_track(uint32_t ch)
 
 #include "midi_control.c"
 #include "midi_clock.c"
+#if FM1SK_UI
+#include "ow_link.c"               /* songs that change together on two devices */
+#endif
 
 /* the count-in: its first beat now (accented) */
 static __attribute__((noinline)) void cin_begin(void)
@@ -1702,7 +1725,16 @@ static void events_block(uint32_t n)
         memset(&midi_clock, 0, sizeof midi_clock);
         midi_clock.mode = (uint8_t)clock_mode;
         midi_beat_samples = 0;
+#if FM1SK_UI
+        lk_slot = lk_done = lk_bad = 0;
+#endif
     }
+#if FM1SK_UI
+    if (lk_out)
+        lk_tell();
+    if (lk_done)
+        lk_loaded();
+#endif
     if (cin_left && !clock_mode)
         cin_block(n);
     if (transport_req == 1u) {
@@ -1769,16 +1801,22 @@ static void events_block(uint32_t n)
         t->aholdp = t->p[P_AHOLD];
     }
     keyboard_block();
+#if !BOARD_SMK37                                        /* (its keys have no pressure to read) */
     if (kt_seq != kt_done)
         SK_FAR(kt_block)();
+#endif
     while (mi_r != mi_w) {                            /* USB-MIDI (and TRS) in */
         uint32_t at = mi_r % MQ, pkt = midi_in_q[at], status = (pkt >> 8) & 0xFFu;
         uint32_t st = status & 0xF0u, ch = status & 0x0Fu;
         uint32_t d1 = (pkt >> 16) & 0x7Fu, d2 = (pkt >> 24) & 0x7Fu;
         uint32_t source = midi_in_source[at] ? midi_in_source[at] : 1u, ms = midi_in_ms[at];
         mi_r++;
-        if (status >= 0xF8u) {
+        if (status >= 0xF8u || status == 0xF3u) {
             if (clock_mode == source) {
+#if FM1SK_UI
+                if (lk_heard(status, d1, ms))
+                    continue;
+#endif
                 if (status == 0xF8u)
                     midi_clock_pulse(ms);
                 else

@@ -91,7 +91,105 @@ static int own_walk(int clear)
     }
     return bad;
 }
+#if BOARD_SMK37
+/* The SMK-37: every firmware for it keeps its things in the same places, each in its own form, so whose they are is written
+ * down once for all of them, in one sector (SM_OWNER, "SMK37DATA" and a name: a convention its firmwares share). At
+ * power-on: our name there: go on. Nothing at all in the store (a new part, or erased): our name is put there. Anything
+ * else (another firmware's name, or the maker's own store, which has none): nothing is read and nothing is written, not
+ * even a setting, until the musician says yes to SAVE's question (or a computer's PUT 5). The keyboard plays all the
+ * same. On that yes own_smk_take erases what is there, and puts our name there last: a power cut on the way leaves the old
+ * name or none beside the rest, and the question comes again. The maker's firmware leaves our name where it is when it
+ * comes back, but it writes its mark (SM_STOCK_MARK) again, which we had erased: then its music is asked about, and ours
+ * stays. */
+static const uint32_t OWN_WIN[][2] = {{0x9D000u, SM_OWNER}, {0xB1000u, 0xBB000u}, {SM_SONGS, SM_STOCK_MARK}, {0xEB000u, 0xEE000u}};
+#define own_buf st_buf                             /* (storage.c's work buffer) */
+#define OWN_BUF 256u
+static int own_blank(uint32_t at)                  /* the sector there is erased: 1 (0: it is not, or it can't be read) */
+{
+    uint32_t i, k;
+    for (i = 0; i < ST_SECTOR; i += OWN_BUF) {
+        const uint32_t *w = (const uint32_t *)(const void *)own_buf;
+        if (st_read(at + i, own_buf, OWN_BUF))
+            return 0;
+        for (k = 0; k < OWN_BUF / 4u; k++)
+            if (w[k] != 0xFFFFFFFFu)
+                return 0;
+    }
+    return 1;
+}
+static void own_tag(uint8_t *b)                    /* our name: 16 bytes */
+{
+    memset(b, 0, 16);
+    memcpy(b, "SMK37DATA", 9);
+    b[9] = (uint8_t)(STYLE_MARK);
+    b[10] = (uint8_t)((uint32_t)(STYLE_MARK) >> 8);
+    b[11] = (uint8_t)((uint32_t)(STYLE_MARK) >> 16);
+}
+static int own_tag_put(void)                       /* the name's sector erased and our name written: 0 done */
+{
+    uint8_t w[16], r[16];
+    own_tag(w);
+    memcpy(own_buf, w, sizeof w);                  /* (the driver wants RAM it can reach) */
+    if (st_erase(SM_OWNER) || st_prog(SM_OWNER, own_buf, sizeof w) || st_read(SM_OWNER, r, sizeof r) || memcmp(r, w, sizeof r))
+        return -1;
+    return 0;
+}
+static void own_smk_scan(void)
+{
+    uint8_t w[16], r[16];
+    uint32_t at;
+    own_away = 1;
+    own_tag(w);
+    if (st_read(SM_OWNER, r, sizeof r))
+        return;
+    if (!memcmp(r, w, sizeof r)) {
+        own_away = own_blank(SM_STOCK_MARK) ? 0u : 2u;
+        return;
+    }
+    for (at = 0x9D000u; at < 0xF4000u; at += ST_SECTOR) {
+        if (at >= 0xBB000u && at < SM_SONGS)       /* (an update's staging; the keyboard's own calibration) */
+            continue;
+        OWN_IDLE();
+        if (!own_blank(at))
+            return;
+    }
+    if (!own_tag_put())
+        own_away = 0;
+}
+static int own_smk_take(void)                      /* after a yes: 0 the store is ours */
+{
+    uint32_t i, at;
+    if (own_away == 1u)
+        for (i = 0; i < sizeof OWN_WIN / sizeof OWN_WIN[0]; i++)
+            for (at = OWN_WIN[i][0]; at < OWN_WIN[i][1]; at += ST_SECTOR) {
+                OWN_IDLE();
+                if (!own_blank(at) && st_erase(at))
+                    return 1;
+            }
+    OWN_IDLE();
+    if (!own_blank(SM_STOCK_MARK) && st_mark_gone())
+        return 1;
+    if (own_away == 1u) {
+        if (own_tag_put())
+            return 1;
+        memset(&ows2, 0, sizeof ows2);             /* (the songs' index: forty erased sectors) */
+        ows2.ready = 1;
+    }
+    own_away = 0;
+    return 0;
+}
+static void own_scan(void)
+{
+    own_smk_scan();
+    (void)own_walk(0);
+    if (own_away) {
+        own_bits = OWN_MUSIC | OWN_SESSION;
+        own_sure = 0;
+    }
+}
+#else
 static void own_scan(void) { (void)own_walk(0); }
+#endif
 static int own_other(void) { return own_bits != 0u; }
 /* (Dec 22: named only when its songs or later sounds say so: Felucca's were called Hyperlands') */
 static const char *own_who(void) { return own_mk == OWN_HL && own_sure ? "HYPERLANDS" : "ANOTHER FIRMWARE"; }
@@ -102,6 +200,10 @@ static int own_replace(void)
         return 0;
     if (!flash_ok || transport_busy())
         return 1;
+#if BOARD_SMK37
+    if (own_away && own_smk_take())
+        return 1;
+#endif
     return own_walk(1);
 }
 #elif STYLE_GUARD                                /* (host builds without the flash) */

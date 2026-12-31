@@ -27,9 +27,14 @@ static void audio_silence(void)                 /* IRQs off: the DMA would loop 
 }
 /* the store: fm1_flash.h FL_STORE_OK, and the FM6 voice bank (fm6_vbank.c FVB_HOME, 1.4.1): one sector at 0xE7000, the first
  * of felucca-bsp's FL_XDATA1 (a firmware's own data), which Felucca uses for nothing else */
-#define ST_VBANK_LO 0x000E7000u
-#define ST_VBANK_HI 0x000E8000u
+#include "store_map.h"
+#if BOARD_SMK37                                /* (bsp-smk37/boards/smk37/fm1_flash.h: its windows, clear of the protected ranges) */
+#define ST_OK(off, n) ((FL_STORE_OK(off, n) || FL_XDATA_OK(off, n)) && !FL_PROTECTED(off, n))
+#else
+#define ST_VBANK_LO SM_VBANK
+#define ST_VBANK_HI (SM_VBANK + 0x1000u)
 #define ST_OK(off, n) (FL_STORE_OK(off, n) || FL_IN(off, n, ST_VBANK_LO, ST_VBANK_HI))
+#endif
 static int st_erase(uint32_t off)
 {
     uint32_t took, f;
@@ -38,11 +43,25 @@ static int st_erase(uint32_t off)
         return -8;
     f = irq_save();
     audio_silence();
+#if !BOARD_SMK37                                /* (the SMK-37's lights hold by themselves: no scan) */
     fm1__led_lines(0);                          /* (#236) the erase stops the LED scan for ~17 ms (the IRQs are off and its code */
+#endif
     rc = FL_FAR(fl_erase4k_ram)(off, &took);    /* is in the flash): one column would stay lit at full duty and the rest dark, a */
     irq_restore(f);                             /* flash of the whole panel. Dark rows: the panel just drops out; the tick lights */
     return rc;                                  /* the rows again at its next pass */
 }
+#if BOARD_SMK37
+/* the maker's mark (store_map.h) released: its sector erased, the only thing this firmware ever does there (owner.c) */
+static int st_mark_gone(void)
+{
+    uint32_t took, f = irq_save();
+    int rc;
+    audio_silence();
+    rc = FL_FAR(fl_erase4k_ram)(SM_STOCK_MARK, &took);
+    irq_restore(f);
+    return rc;
+}
+#endif
 static int st_prog(uint32_t off, const void *src, uint32_t n)
 {
     if (!ST_OK(off, n))                         /* only inside the storage areas */

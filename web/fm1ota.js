@@ -15,7 +15,7 @@ const IS_OTA = (id) => /^ota-/i.test(id.model);
 
 // errors carry a code the pages translate: notfound, model, stopped, noloader, lost, noreturn,
 // mismatch (detail: the identity the device reports), badreq
-function fail(code, msg, detail = "") { const e = new Error(msg); e.code = code; e.detail = detail; return e; }
+export function fail(code, msg, detail = "") { const e = new Error(msg); e.code = code; e.detail = detail; return e; }
 
 export function pack7(data) {
   const out = []; let acc = 0, nb = 0;
@@ -66,7 +66,7 @@ function parseIdentity(pkt) {
 }
 
 // one MIDI in/out pair with a SysEx queue
-class Link {
+export class Link {
   constructor(input, output) {
     this.input = input; this.output = output; this.q = []; this.waiter = null;
     input.onmidimessage = (ev) => {
@@ -93,7 +93,7 @@ class Link {
   close() { this.input.onmidimessage = null; }
 }
 
-async function handshake(link, tries = 3) {
+export async function handshake(link, tries = 3) {
   link.drain();
   for (let t = 0; t < tries; t++) {
     if (!link.send(HS_QUERY)) return null;
@@ -112,6 +112,7 @@ export class Updater {
   constructor(access, log) {
     this.access = access;
     this.log = log || (() => {});
+    this.names = /fm-1|felucca|hyperlands|ota|composite|sinco|usb-midi/i;      // never probe other gear
   }
 
   // every in/out pair with the same port name that answers the handshake
@@ -119,7 +120,7 @@ export class Updater {
     const outs = [...this.access.outputs.values()];
     for (const input of this.access.inputs.values()) {
       if (input.state === "disconnected") continue;
-      if (!/fm-1|felucca|hyperlands|ota|composite|sinco|usb-midi/i.test(input.name || "")) continue;   // never probe other gear
+      if (!this.names.test(input.name || "")) continue;
       const output = outs.find((o) => o.name === input.name && o.state !== "disconnected");
       if (!output) continue;
       try { await input.open(); await output.open(); } catch (_) { continue; }

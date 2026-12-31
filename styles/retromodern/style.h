@@ -17,6 +17,8 @@
 #define STYLE_GUARD 1
 
 /* its character effect, RETROFI: sixteen that move the sound, play along with it or wear it out (effect.c). ALGORITHM gives them well turned up */
+#undef STYLE_ROW_PLAIN                      /* (ARRANGE: its own way, a light box for a track that plays; Hyperlands': plain numbers) */
+#define STYLE_ROW_PLAIN 0
 #undef STYLE_EFFECT_PACK
 #undef STYLE_EFFECT_TITLE
 #undef STYLE_EFFECT_SHORT
@@ -28,7 +30,7 @@
 #define STYLE_EFFECT_TITLE "RETROFI"
 #define STYLE_EFFECT_SHORT "RTFI"
 #define STYLE_EFFECT_WORDS "RETROFI effect"
-#define STYLE_EFFECT_PICK "PICK ONE: ALGORITHM"     /* (PERFORM's RETROFI key, with none on any track) */
+#define STYLE_EFFECT_PICK "PICK ONE: " CN_ALGO     /* (PERFORM's RETROFI key, with none on any track) */
 #define STYLE_EFFECT_PLURAL "RETROFI"                /* (.. OFF, .. ON) */
 #define STYLE_EFFECT_NAMES \
     "CLEAN", "VINYL", "TOY", "DRIFT", "DOUBLE", "FLANGE", "ROTARY", "THROB", "SWEEP", "CHOP", "SLAP", "DEEP", "WORN", "BACK", \

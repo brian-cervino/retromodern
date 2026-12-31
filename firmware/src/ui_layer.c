@@ -146,6 +146,11 @@ static uint32_t layer_held(void) { return UI_LY && ly_down(UI_LY) && layer_allow
  * since): nothing, its keys stay notes and FX starts no effect with no map shown; FX's effects only with FX */
 static void layer_masks(void)
 {
+#if BOARD_SMK37                                         /* (every key always plays: smk_keys.c) */
+    kb_mask = perf_mask = 0;
+    kb_lock = 0;
+    kb_own = 0;
+#else
     uint32_t m = !layer_allowed() || (UI_LY && (ui.ly_t0 & LY_DEAD)) ? 0u
                : UI_LY ? ly_bit(UI_LY) : layer_bits() & ~fm1_in.buttons;
 #if FM1SK_UI
@@ -167,6 +172,7 @@ static void layer_masks(void)
     if (!UI_LY && ow_keys_locked())                     /* FM-1 SK: a hold view latched open: its keys, none sounds */
         kb_lock = 1;
     kb_own = !UI_LY ? ow_keys_own() : 0u;               /* (ARRANGE's keys) */
+#endif
 #endif
 }
 
@@ -280,8 +286,10 @@ static void layer_opened(uint32_t l)
     lys.loaded = 0;
     lys.cook = 0;
     if ((LY_SEQ_ON && l == LAYER_SEQ) || l == LAYER_REC) {             /* the track as it is now (OCT-) */
+#if TL_OPEN
         memcpy(tl_open.step, TSEL->step, sizeof tl_open.step);
         motion_snapshot_track(TSEL, &tl_open.mo);
+#endif
     }
     for (k = 0; k < 4u; k++)
         if ((LY_SEQ_ON && l == LAYER_SEQ)) {
@@ -839,9 +847,11 @@ static uint32_t layer_oct(uint32_t pressed, uint32_t oct)
             } else {
                 if (lys.loaded) {                       /* (SAVE held then: the tools / the clear again) */
                     tl_undo_take(t);
+#if TL_OPEN
                     memcpy(t->step, tl_open.step, sizeof tl_open.step);   /* (FM-1 SK: its first 4 bars) */
                     if (motion_replace_track(t, &tl_open.mo))
                         motion_full = 1;
+#endif
                 }
                 if (lys.l == LAYER_REC) {               /* REC: the settings as it opened */
                     lys.rp_dirty |= (uint8_t)(ui_rec_prefs != (uint8_t)lys.v[0]);

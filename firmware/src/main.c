@@ -16,6 +16,32 @@ static void timer5_start(void)                 /* OSC /4 = 6 MHz, PRD 600 -> 10 
     fm1_timer5_start(isr_timer5, 4);   /* above ALNK0 (3): the scan nests into the render (see fm1_timer5_irq) */
 }
 
+#if CRASH_LOG
+/* (Hyperlands, Dec 29) the last crash, kept until power-off (.noinit; nothing is written to the flash): what the chip's
+ * record (fm1_crash) lacks. build: this build's, so an older firmware's record is not shown as this one's */
+struct { uint32_t build; uint8_t cores, supply; } crash_tag __attribute__((section(".noinit")));
+static uint32_t crash_build(void)
+{
+    const char *s = FELUCCA_VERSION;
+    uint32_t h = 2166136261u ^ (uint32_t)(uintptr_t)_rt_load ^ (uint32_t)(uintptr_t)_data_load << 7;
+    while (*s)
+        h = (h ^ (uint8_t)*s++) * 16777619u;
+    return h;
+}
+static void crash_take(const fm1_crash_t *c)
+{
+    crash_log.count = c->count;
+    crash_log.vec = c->vec;
+    crash_log.pc = c->pc;
+    crash_log.rets = c->rets;
+    crash_log.emu = c->emu;
+    crash_log.dbg = c->dbg;
+    crash_log.sp = c->sp;
+    crash_log.ms = c->uptime_ms;
+    crash_log.cores = crash_tag.cores;
+    crash_log.supply = crash_tag.supply;
+}
+#else
 static void hexs(char *b, uint32_t v)
 {
     uint32_t i;
@@ -23,12 +49,16 @@ static void hexs(char *b, uint32_t v)
         b[i] = "0123456789ABCDEF"[(v >> (28u - 4u * i)) & 15u];
     b[8] = 0;
 }
+#endif
 
 /* (Hyperlands, Dec 29) the restart after the crash screen. A crash can leave a P33 transfer half done, and the reset
  * write then never lands: the core reset after 1 ms, or the red screen would stay until power-off (felucca-bsp a38020f,
  * after RESON-8) */
 static void crash_reboot(void)
 {
+#if BOARD_SMK37                                            /* (its board layer's own restart does just that) */
+    fm1_reboot();
+#else
     uint32_t t0;
     fm1_cpu1_stop();
     fm1_p33_or(FM1_P3_PR_PWR, 0x10);
@@ -36,14 +66,32 @@ static void crash_reboot(void)
     while ((uint32_t)(fm1_ticks() - t0) < 1000u * FM1_TICKS_PER_US)
         ;
     fm1_core_reset();
+#endif
 }
 
 static void fm1_fault(const fm1_crash_t *c)
 {
-    char b[12];
     uint32_t t0;
+#if CRASH_LOG
+#if FELUCCA_CPU2
+    crash_tag.cores = fm1_cpu1_on ? 2 : 1;
+#else
+    crash_tag.cores = 1;
+#endif
+    crash_tag.supply = supply.now;
+    crash_tag.build = crash_build();
+    crash_take(c);
+#else
+    char b[12];
+#endif
     fm1_audio_stop();
     scr_wake_now();                                   /* (MENU > SCREEN OFF: the panel on first) */
+#if CRASH_LOG
+    ow_crash_screen();                                /* (ow_ui.c: the lines GLO > INFO keeps until power-off) */
+#else
+#if FM1SK_UI
+    ow_bw = 0;                                        /* (red in B & W too: a photo of it is known at once) */
+#endif
     lcd_fill(0, 0, 240, 240, UI_CRASH_BG);            /* fixed, outside the palettes */
     draw_text_line(0, 8, 240, &AF_M, STYLE_NAME " CRASH", UI_CRASH_INK, UI_CRASH_BG, 1);
     hexs(b, c->vec);
@@ -56,6 +104,7 @@ static void fm1_fault(const fm1_crash_t *c)
     draw_text_line(10, 102, 220, &AF_M, b, UI_CRASH_INK, UI_CRASH_BG, 0);
     hexs(b, c->rets);
     draw_text_line(10, 120, 220, &AF_M, b, UI_CRASH_INK, UI_CRASH_BG, 0);
+#endif
     t0 = fm1_ticks();
     while ((uint32_t)(fm1_ticks() - t0) < 4000u * 1000u * FM1_TICKS_PER_US)
         ;
@@ -123,10 +172,21 @@ static void fm1_main(void)
      * and 1.38 V. The boot loader leaves 1.40 V and 1.26 V, where some units read memory wrong now and then with both
      * cores busy (chip/fm1_sys.h; fm1-x0x#10, #21). First of all, interrupts off, before the second core. They stay until
      * power-off, through a restart and into another firmware */
+#if !BOARD_SMK37
     supply.boot = (uint8_t)(fm1_vdc14() << 4 | fm1_sysvdd());
+#endif
+#if BOARD_SMK37                                            /* 1.50 V and 1.35 V: what a two-core firmware on this keyboard has used */
+    fm1_vdc14_raise(5);
+    fm1_sysvdd_raise(14);
+#else
     fm1_vdc14_raise(7);
     fm1_sysvdd_raise(15);
+#endif
     supply.now = (uint8_t)(fm1_vdc14() << 4 | fm1_sysvdd());
+#if CRASH_LOG
+    if (fm1_crash.magic == FM1_CRASH_MAGIC && crash_tag.build == crash_build())
+        crash_take(&fm1_crash);
+#endif
     persist_boot();
 #if FELUCCA_OTA
     if (flash_ok)
@@ -145,6 +205,9 @@ static void fm1_main(void)
     }
 #endif
     usb_serial_apply();                                 /* (#67: the saved USB SERIAL before usb_start) */
+#if FM1SK_UI
+    ow_bw = (ow_bw_byte & OWP_BW) != 0u;                 /* (Dec 31) GLO > SCREEN: B & W, the intro too */
+#endif
     lcd_init();
 #if FM1SK_UI
     ow_intro_begin();                                   /* Hyperlands (Dec 8): its intro, in the splash's place */
@@ -167,6 +230,9 @@ static void fm1_main(void)
     felucca_dbg.prev_rst = fm1_boot.p3_rst;
     fm1_input_init();
     fm1_adc_init();
+#if BOARD_SMK37
+    smk_input_start();
+#endif
     panel_init();
     felucca_init();
     master_boot();
@@ -195,15 +261,20 @@ static void fm1_main(void)
 #if FELUCCA_UART
     uart_midi_init();
 #endif
+#if BOARD_SMK37
+    SMK_MO_INIT();                            /* (before the scan starts, as its pin setup must be) */
+#endif
     boot_leds();
     timer5_start();
     fm1_guard_lock_top();
     fm1_irq_enable_all();
     fm1_delay_ms(30);
+#if !BOARD_SMK37
     if ((fm1_in.buttons & 3u) == 3u) {
         panel_setup();                        /* OCT- + OCT+ held at power-on */
         settings_save();
     }
+#endif
     autosave_boot(boot_clean);                /* (1.2) the last session's music, under the splash */
     rescue_boot(!boot_clean && !bootguard.failed);   /* Hyperlands: after a crash, the music it cut off (rescue.c) */
 #if FM1SK_UI
@@ -272,7 +343,9 @@ static void fm1_main(void)
         }
 #endif
         {
-#ifdef KT_ROWKEYS
+#if BOARD_SMK37
+            int32_t b = fm1_in.battery;                 /* (the scan reads it; 0: not yet) */
+#elif defined(KT_ROWKEYS)
             int32_t b = kt_adc_batt(m);                 /* battery: slow IIR (1.8: once a second while the keys are read) */
 #else
             int32_t b = fm1_adc_read(FM1_ADC_BATT);     /* battery: slow IIR (the web emulator: no keytouch.c) */
@@ -350,6 +423,9 @@ static void fm1_main(void)
         if (ow_dg_frame())                              /* (Dec 9) the CPU diagnostic may skip the drawing (ow_diag.c) */
 #endif
         ui_draw();
+#if BOARD_SMK37
+        smk_pads_send();
+#endif
         felucca_dbg.stage = 9;
         while (fm1_ms - m < 15u) {                               /* ~60 UI frames/s at most */
             ui_input();

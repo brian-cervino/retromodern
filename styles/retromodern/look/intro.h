@@ -52,10 +52,10 @@ static void in_frame(float t)
         }
     }
     if (cr > 0) {
-        uint16_t bg = lk_c16(PC_COL[PIC_INTRO][PG]);
+        uint16_t bg = lk_c16(PC_C(PIC_INTRO, PG));
         int32_t w = text_w(&AF_S, STYLE_CREDIT) + 2;
         cv_begin((uint32_t)w, 15, bg);
-        cv_free_text(0, 1, &AF_S, STYLE_CREDIT, ux_mix(bg, lk_c16(PC_COL[PIC_INTRO][PS]), cr), bg, w);
+        cv_free_text(0, 1, &AF_S, STYLE_CREDIT, ux_mix(bg, lk_c16(PC_C(PIC_INTRO, PS)), cr), bg, w);
         cv_blit((240u - (uint32_t)w) / 2u, 202u);
     }
 }

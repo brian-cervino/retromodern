@@ -17,23 +17,28 @@
 #define PC_PAL ((uint16_t *)(void *)(HW_TAIL + 512))         /* [256] the screen's colours */
 #define PC_TMP (HW_TAIL + 1024)                              /* 8356 bytes for a picture's own use */
 static int pc_id;
+static uint16_t pc_c16(int r, int g, int b)                  /* as the panel takes it (sent straight there: B & W's grey neutral here) */
+{
+    uint16_t c = (uint16_t)((r >> 3) << 11 | (g >> 2) << 5 | b >> 3);
+    return swap16(ow_bw ? ow_bw_px(c) : c);
+}
 static PC_NI void pc_open(int id)
 {
     int a, b, q, c = PC_N, i;
     pc_id = id;
     for (a = 0; a < PC_N; a++) {
-        const uint8_t *A = PC_COL[id][a];
+        const uint8_t *A = PC_C(id, a);
         PC_DOM[a] = (uint8_t)a;
-        PC_PAL[a] = swap16((uint16_t)((A[0] >> 3) << 11 | (A[1] >> 2) << 5 | A[2] >> 3));
+        PC_PAL[a] = pc_c16(A[0], A[1], A[2]);
         for (b = a + 1; b < PC_N; b++) {
-            const uint8_t *B = PC_COL[id][b];
+            const uint8_t *B = PC_C(id, b);
             PC_MIX[16 * a + b] = (uint8_t)c;
             for (q = 1; q < 6; q++, c++) {
                 int v[3];
                 for (i = 0; i < 3; i++)
                     v[i] = (A[i] * (6 - q) + B[i] * q + 3) / 6;
                 PC_DOM[c] = (uint8_t)(q < 3 ? a : b);
-                PC_PAL[c] = swap16((uint16_t)((v[0] >> 3) << 11 | (v[1] >> 2) << 5 | v[2] >> 3));
+                PC_PAL[c] = pc_c16(v[0], v[1], v[2]);
             }
         }
     }

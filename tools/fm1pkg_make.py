@@ -20,7 +20,10 @@ The three SDK files (uboot.boot, cfg_tool.bin, eq_cfg_hw.bin) are Apache-2.0, no
 ship LICENSES/Apache-2.0.txt with every package (LICENSING.md; make_site.py and
 build.py --release do).
 
-  fm1pkg_make.py APP.bin OTA.bin OUT.fwsc [--product FM-1_9XY] [--key 0x980F]
+  fm1pkg_make.py APP.bin OTA.bin OUT.fwsc [--board fm1|smk37] [--product FM-1_9XY] [--key 0x980F]
+
+The SMK-37 (--board smk37) has the same chip and SDK files and another layout: its app area ends at 0x9D000, and its
+region table is the one its maker's firmware has (so any firmware's updater finds its own regions where they were).
 """
 import argparse
 import os
@@ -30,6 +33,25 @@ from pathlib import Path
 APP_SLOT = 0x8DFBC
 FLASH_SIZE = 0x93000
 KEY = 0x980F
+# region descriptors: (offset, size, flags, resvd, index, name); the bytes after the names are SDK packer fields (VM size,
+# "CODE", "AUTO")
+VM_NAME = bytes.fromhex("564d00ffffffffffffffffff00800000")
+PRCT_NAME = bytes.fromhex("5052435400ffffffffffffff434f4445")
+BTIF_NAME = bytes.fromhex("4254494600ffffffffffffff4155544f")
+BOARDS = {                          # board -> (app slot, flash.bin's size = the end of the app area, region descriptors)
+    "fm1": (APP_SLOT, FLASH_SIZE, [
+        (0x93000, 352256, 0x12, 0x80, 0, VM_NAME),
+        (0, FLASH_SIZE, 0x92, 0x82, 0, PRCT_NAME),
+        (0xE9000, 0x1000, 0x92, 0x80, 0, BTIF_NAME),
+        (0xEA000, 0x12000, 0x92, 0x81, 1, "USR")]),
+    # the slot: what the update loader for this board asks for (bsp-smk37/loader/ldr_smk37.h LDR_APP_SLOT)
+    "smk37": (0x97FBC, 0x9D000, [
+        (0x9D000, 0x23000, 0x12, 0x81, 0, VM_NAME),
+        (0, 0x9D000, 0x92, 0x82, 0, PRCT_NAME),
+        (0xC0000, 0x1000, 0x92, 0x82, 0, BTIF_NAME),
+        (0xC1000, 0x1000, 0x92, 0x81, 0, bytes.fromhex("5553525452494d00ffffffffffffffff")),    # USRTRIM
+        (0xC2000, 0x29000, 0x92, 0x81, 0, bytes.fromhex("555352464c41534800ffffffffffffff")),   # USRFLASH
+        (0xF4000, 0xA000, 0x92, 0x81, 1, "USR")])}
 # flash header: JieLi SDK defaults (burner_size 544, VID "0.01", flash_size 0xFF000,
 # fs_ver 0x10, PID "AC791N_STORY"), plain, without its CRC
 FLASH_HDR = bytes.fromhex("20022f104cc900f00f001010a4ff4e5d0b41e0cd781dc856417fb367cf9f")
@@ -104,17 +126,18 @@ def sdk_file(rel):
         raise SystemExit(f"fm1pkg_make: {path}: {e.strerror}. Set AC79_SDK to a JieLi AC79 SDK checkout.")
 
 
-def flash_image(app, key):
+def flash_image(app, key, board="fm1"):
     """Return flash image bytes with the app region encrypted using the chip key.
 
     Read boot and configuration data from the SDK. Raise SystemExit if the app
     exceeds its slot or the app region, including SDK data, exceeds flash space.
     """
+    app_slot, flash_size, regions = BOARDS[board]
     spl = sdk_file("uboot.boot")                         # SDK SPL, BANKCB-encoded as in the SDK
     cfg_tool = sdk_file("cfg_tool.bin")
     eq = sdk_file("cfg/eq_cfg_hw.bin")
     isd = key_blob(key) + b"[FELUCCA]\r\n"
-    f = bytearray(b"\xFF" * FLASH_SIZE)
+    f = bytearray(b"\xFF" * flash_size)
     # ---- head
     spl_off = 0xA0
     isd_off = spl_off + len(spl)
@@ -131,20 +154,16 @@ def flash_image(app, key):
         enc(head, o, 32)
     f[0:len(head)] = head
     # ---- app area (plain first, then SFC)
-    if len(app) > APP_SLOT:
-        raise SystemExit(f"app is {len(app)} B, the slot is {APP_SLOT} B")
-    app = app + b"\xFF" * (APP_SLOT - len(app))
-    blk = 0x120 + APP_SLOT + len(cfg_tool)              # app_area_head block size
+    if len(app) > app_slot:
+        raise SystemExit(f"app is {len(app)} B, the slot is {app_slot} B")
+    app = app + b"\xFF" * (app_slot - len(app))
+    blk = 0x120 + app_slot + len(cfg_tool)              # app_area_head block size
     area = bytearray(b"\xFF" * blk)
-    area[0x120:0x120 + APP_SLOT] = app
-    area[0x120 + APP_SLOT:blk] = cfg_tool
-    ents = [entry(crc16(app), 0x120, APP_SLOT, 0x82, 0xFF, 0, "app.bin"),
-            entry(crc16(cfg_tool), 0x120 + APP_SLOT, len(cfg_tool), 0x82, 0xFF, 0, "cfg_tool.bin"),
-            # region descriptors; the bytes after the names are SDK packer fields (VM size, "CODE", "AUTO")
-            entry(0xFFFF, 0x93000, 352256, 0x12, 0x80, 0, bytes.fromhex("564d00ffffffffffffffffff00800000")),
-            entry(0xFFFF, 0, FLASH_SIZE, 0x92, 0x82, 0, bytes.fromhex("5052435400ffffffffffffff434f4445")),
-            entry(0xFFFF, 0xE9000, 0x1000, 0x92, 0x80, 0, bytes.fromhex("4254494600ffffffffffffff4155544f")),
-            entry(0xFFFF, 0xEA000, 0x12000, 0x92, 0x81, 1, "USR")]
+    area[0x120:0x120 + app_slot] = app
+    area[0x120 + app_slot:blk] = cfg_tool
+    ents = [entry(crc16(app), 0x120, app_slot, 0x82, 0xFF, 0, "app.bin"),
+            entry(crc16(cfg_tool), 0x120 + app_slot, len(cfg_tool), 0x82, 0xFF, 0, "cfg_tool.bin"),
+            *(entry(0xFFFF, *r) for r in regions)]
     area[32:32 + len(b"".join(ents))] = b"".join(ents)
     area[0:32] = entry(crc16(area[32:blk]), 0x02000120, blk, 0x83, 0xFF, 0, "app_area_head")
     # nested cfg directory right after the block: SDK default EQ table
@@ -153,10 +172,10 @@ def flash_image(app, key):
     cfg = entry(crc16(cfg_body), 0x20, 0x20 + len(cfg_body), 0x83, 0xFF, 1, "cfg") + cfg_body
     region = bytearray(area + cfg)
     # A bytearray slice assignment past the end would silently enlarge flash.bin.
-    if len(region) > FLASH_SIZE - 0x4000:
-        raise SystemExit(f"fm1pkg_make: app area is {len(region)} B, available {FLASH_SIZE - 0x4000} B, "
-                         f"{len(region) - (FLASH_SIZE - 0x4000)} B too much "
-                         f"(flash end {0x4000 + len(region):#x}, limit {FLASH_SIZE:#x}; "
+    if len(region) > flash_size - 0x4000:
+        raise SystemExit(f"fm1pkg_make: app area is {len(region)} B, available {flash_size - 0x4000} B, "
+                         f"{len(region) - (flash_size - 0x4000)} B too much "
+                         f"(flash end {0x4000 + len(region):#x}, limit {flash_size:#x}; "
                          f"SDK cfg_tool.bin {len(cfg_tool)} B, cfg/eq_cfg_hw.bin {len(eq)} B)")
     sfc(region, 0, len(region), 0, key)
     f[0x4000:0x4000 + len(region)] = region
@@ -208,13 +227,15 @@ def main():
     ap.add_argument("app", type=Path)
     ap.add_argument("ota", type=Path)
     ap.add_argument("out", type=Path)
-    ap.add_argument("--product", default="FM-1_900")
+    ap.add_argument("--board", choices=sorted(BOARDS), default="fm1")
+    ap.add_argument("--product", help="package identity (default: FM-1_900; smk37: SMK-37 Pro_900)")
     ap.add_argument("--key", type=lambda s: int(s, 0), default=KEY)
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
     a = ap.parse_args()
     global SDK
     SDK = a.sdk
-    pkg = ufw(flash_image(a.app.read_bytes(), a.key), a.ota.read_bytes(), a.product)
+    a.product = a.product or {"fm1": "FM-1_900", "smk37": "SMK-37 Pro_900"}[a.board]
+    pkg = ufw(flash_image(a.app.read_bytes(), a.key, a.board), a.ota.read_bytes(), a.product)
     a.out.write_bytes(pkg)
     print(f"package {a.out}: {len(pkg)} B, identity {a.product}, chip key {a.key:#06x}")
 

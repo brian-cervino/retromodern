@@ -217,6 +217,15 @@ static inline __attribute__((always_inline)) void mod_slot(track_t *t, modw_t *m
     }
 }
 
+#if BOARD_SMK37
+/* the MOD wheel: the track's own LFO brought in, by hand and on top of what the sound has: to smk_mv_d (its DEST), as far as
+ * smk_mv_a (0: down), as a fifth slot of the matrix. A sound that does not use its LFO: it runs at smk_mv_r (a RATE; 0: the
+ * sound's own), a sine from the first moment. smk_pads.c writes them; not saved */
+static volatile uint8_t smk_mv_d[NTRK], smk_mv_a[NTRK], smk_mv_r[NTRK];
+#define SMK_MOVES(t) (smk_mv_a[(uint32_t)((t) - trk) % NTRK] && smk_mv_d[(uint32_t)((t) - trk) % NTRK])
+#else
+#define SMK_MOVES(t) 0
+#endif
 /* before a part's block (fx.c mix_part): the per-track offsets, the per-block destinations into t->p.
  * 0 = no slot active (then nothing changed) */
 OW_RA static __attribute__((noinline)) int mod_begin(track_t *t)
@@ -229,7 +238,7 @@ OW_RA static __attribute__((noinline)) int mod_begin(track_t *t)
     for (k = 0; k < NMSLOT; k++)                        /* (VEL and TIME: at the notes, not here) */
         if (p[P_M1SRC + 3u * k] && p[P_M1DST + 3u * k] && p[P_M1AMT + 3u * k] && p[P_M1DST + 3u * k] < MD_VEL)
             break;
-    if (k == NMSLOT && !at)
+    if (k == NMSLOT && !at && !SMK_MOVES(t))
         return 0;
     lfo = mulq15(t->lfo_val, t->lfo_fade);              /* (the LFO of the block before: track_render ticks it) */
     mw->on = 1;
@@ -240,8 +249,16 @@ OW_RA static __attribute__((noinline)) int mod_begin(track_t *t)
     mw->ldep = mod_depth(t, lfo);                       /* DEPTH first: the other slots see the LFO it leaves */
     if (mw->ldep < 32767)
         lfo = mulq15(lfo, mw->ldep);
+#if BOARD_SMK37                                        /* (the wheel's in the same loop: one copy of mod_slot) */
+    for (; k <= NMSLOT; k++) {
+        uint32_t w = k == NMSLOT, n = (uint32_t)(t - trk) % NTRK;
+        mod_slot(t, mw, off, lfo, w ? (uint32_t)MS_LFO : (uint32_t)p[P_M1SRC + 3u * k], w ? smk_mv_d[n] : (uint32_t)p[P_M1DST + 3u * k],
+                 w ? smk_mv_a[n] : p[P_M1AMT + 3u * k]);
+    }
+#else
     for (; k < NMSLOT; k++)
         mod_slot(t, mw, off, lfo, (uint32_t)p[P_M1SRC + 3u * k], (uint32_t)p[P_M1DST + 3u * k], p[P_M1AMT + 3u * k]);
+#endif
     if (at)                                             /* 1.8: AFTERTOUCH's */
         mod_slot(t, mw, off, lfo, MS_AT, (uint32_t)p[P_ATDST], p[P_ATAMT]);
     for (j = 0; j < mw->nk; j++) {

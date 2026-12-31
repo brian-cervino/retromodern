@@ -1237,6 +1237,65 @@ OW_RA static __attribute__((noinline)) void track_eq(track_t *t, int32_t *b, uin
 }
 #endif
 
+#if BOARD_SMK37
+/* a track's TONE (P_TONE), after its EQ. Dark: a lowpass that closes, two poles, 14 kHz .. 220 Hz. Bright: the highs above
+ * 1.3 kHz up to 12 dB up, the lows under 220 Hz 5 dB down, all of it 2 dB down. 0: nothing runs. What it should be is worked
+ * out by the main loop (smk_tone_poll); the sound goes there in about 20 ms, so a turn makes no steps */
+static struct {
+    float to[5], is[5], s1, s2;                          /* the two poles' speeds; the output's share of the sound, of pole 1, of 2 */
+    uint32_t on, ms;                                     /* ms: when it last ran */
+} smk_tn[NTRK];
+static void smk_tone_poll(void)
+{
+    static const float POLE[9] = {.8640f, .7285f, .5470f, .3730f, .2380f, .1460f, .0874f, .0515f, .0308f};   /* 14 kHz down to 220 Hz */
+    static int8_t was[NTRK];
+    uint32_t k;
+    for (k = 0; k < NTRK; k++) {
+        int32_t v = clamp(trk[k].p[P_TONE], -64, 63);
+        float *w = smk_tn[k].to, x;
+        if (v == was[k])
+            continue;
+        was[k] = (int8_t)v;
+        if (v < 0) {
+            uint32_t i = (uint32_t)(-v) >> 3, j = (uint32_t)(-v) & 7u;
+            x = i < 8u ? POLE[i] + (POLE[i + 1u] - POLE[i]) * (float)j * .125f : POLE[8];
+            w[0] = w[1] = x;
+            w[2] = w[3] = 0;
+            w[4] = 1.f + (float)(v * v) * (.35f / 4096.f);
+        } else {
+            x = (float)v * (1.f / 63.f);
+            w[0] = .1690f;
+            w[1] = .0308f;
+            w[2] = (1.f + 3.f * x) * (1.f - .2f * x);
+            w[3] = -3.f * x * (1.f - .2f * x);
+            w[4] = -.45f * x * (1.f - .2f * x);
+        }
+        smk_tn[k].on = 1;
+    }
+}
+OW_RA static __attribute__((noinline)) void smk_tone_run(uint32_t k, int32_t *b, uint32_t n, uint32_t flat)
+{
+    float *c = smk_tn[k].is, s1 = smk_tn[k].s1, s2 = smk_tn[k].s2, far = 0, by = fm1_ms - smk_tn[k].ms > 60u ? 1.f : .25f;   /* (after a silence: there at once) */
+    uint32_t i;
+    smk_tn[k].ms = fm1_ms;
+    for (i = 0; i < 5u; i++) {
+        float d = smk_tn[k].to[i] - c[i];
+        c[i] += d * by;
+        far += d < 0 ? -d : d;
+    }
+    for (i = 0; i < n; i++) {
+        float x = (float)b[i];
+        s1 += (x - s1) * c[0];
+        s2 += (s1 - s2) * c[1];
+        b[i] = (int32_t)(c[2] * x + c[3] * s1 + c[4] * s2);
+    }
+    smk_tn[k].s1 = s1;
+    smk_tn[k].s2 = s2;
+    if (flat && far < .002f)
+        smk_tn[k].on = 0;                                /* (there: the sound as it is) */
+}
+#endif
+
 /* the INSERT at rest at once (mix_part: TYPE turned OFF while the part was silent, its fade never ran) */
 OW_RA static __attribute__((noinline)) void ins_rest(track_t *t)
 {
@@ -1592,6 +1651,10 @@ OW_RA static void mix_part(track_t *t, uint32_t n SM_DECL)
             track_eq(t, b, n);                          /* (Dec 9) the track's EQ */
         else
             eq_was[(uint32_t)(t - trk) % NTRK] = 0;
+#if BOARD_SMK37
+        if (smk_tn[(uint32_t)(t - trk) % NTRK].on)
+            smk_tone_run((uint32_t)(t - trk) % NTRK, b, n, !t->p[P_TONE]);
+#endif
 #endif
 #if FM1SK_RT && FM1SK_UI
         prof_acc[18] += PROF_T() - tq;

@@ -12,7 +12,7 @@
  * four singers read them, each a few cents off, with its own vibrato and drift.
  *
  * EDIT 1 (TAPE)  TAPE, TAPE 2 and BLEND (the second tape's movement mixed in, no dearer), TONE (darker / brighter)
- * EDIT 2 (WEAR)  START (how far into the tape a key begins), AIR (breath; the middle as recorded), AGE (each key a
+ * EDIT 2 (WEAR)  START (how far into the tape a key begins), AIR (breath; the middle 4 dB under the recordings'), AGE (each key a
  *                little off in pitch and level), ENDS (the tape runs out after so many seconds)
  * On CHOIR: TAPE 2 does nothing and BLEND is the VOWEL, for the next note. LFO > FLT moves TONE, LFO > SHP the BLEND. */
 #include "sounds/tapes_bank.h"
@@ -336,7 +336,7 @@ static OW_RF void tp_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, co
             }
             j.wa = o->u.c[0];
             j.wb = o->u.c[1];
-            j.k = al * al * 3 >> 6;
+            j.k = al * al * 15 >> 9;                    /* (Dec 31: 4 dB less, as the tapes) */
             j.lvl = lvl >> 2;
             SK_FAR(tp_loop4)(&j, out, n, m);
             for (q = 0; q < 4u; q++)
@@ -385,7 +385,7 @@ static OW_RF void tp_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, co
         }
         j.wa = o->u.w[o->a];
         j.wb = o->u.w[o->b];
-        j.k = (int32_t)T->air * al * 27 >> 10;          /* (AIR 64: as recorded) */
+        j.k = (int32_t)T->air * al * 17 >> 10;          /* (AIR 64: 4 dB under the recordings' own; Dec 31: 27 was as recorded, too much hiss) */
         j.lvl = lvl >> 2;
         j.ph[0] = v->ph[0];
         j.inc[0] = inc;

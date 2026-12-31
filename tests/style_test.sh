@@ -10,7 +10,7 @@ STYLE="$1"; export STYLE
 OUT="build/style_$STYLE"
 [ -f "styles/$STYLE/style.h" ] || { echo "no style $STYLE"; exit 1; }
 mkdir -p "$OUT/gen" ${2:+"$2"}
-rm -f "$OUT/effect_test" "$OUT/style_test" "$OUT/lfo_test" "$OUT/monkey" "$OUT/knob_late" "$OUT/rec_page" "$OUT/dset"   # (one that does not compile must not run an older copy)
+rm -f "$OUT/effect_test" "$OUT/style_test" "$OUT/lfo_test" "$OUT/monkey" "$OUT/knob_late" "$OUT/rec_page" "$OUT/dset" "$OUT/link" "$OUT/keep"   # (one that does not compile must not run an older copy)
 python3 tests/style_mark.py
 cp build/gen/*.h "$OUT/gen/"
 python3 tools/gen_kv_tables.py "$OUT/gen/kv_tables.h"
@@ -32,6 +32,10 @@ ${CC:-cc} -O1 -w $SAN -fno-sanitize-recover=all $I "$D" -o "$OUT/rec_page" tests
 # shellcheck disable=SC2086
 ${CC:-cc} -O1 -w $SAN $I "$D" -o "$OUT/dset" tests/dset_test.c -lm &
 # shellcheck disable=SC2086
+${CC:-cc} -O1 -w $SAN $I "$D" -o "$OUT/link" tests/link_test.c -lm &
+# shellcheck disable=SC2086
+${CC:-cc} -O1 -w $SAN $I "$D" -o "$OUT/keep" tests/sound_keep_test.c -lm &
+# shellcheck disable=SC2086
 ${CC:-cc} -O1 -w $SAN -fno-sanitize-recover=all $I "$D" -o "$OUT/monkey" tests/zz_monkey.c -lm &
 HALF=$(sed -n 's/^#define STYLE_HALF_FRAMES \([0-9]*\).*/\1/p' "styles/$STYLE/style.h")
 rm -f "$OUT/uac_test"                                           # (a style's longer pieces: the USB recording with its deep ring)
@@ -46,6 +50,8 @@ python3 tests/style_places.py "$OUT/presets.txt"
 "$OUT/knob_late" > "$OUT/knob_late.txt" & K=$!
 "$OUT/rec_page" > "$OUT/rec_page.txt" & R=$!
 "$OUT/dset" > "$OUT/dset.txt" & T=$!
+"$OUT/link" > "$OUT/link.txt" & N=$!
+"$OUT/keep" > "$OUT/keep.txt" & H=$!
 "$OUT/lfo_test" > "$OUT/lfo.txt" & L=$!                      # (side by side)
 "$OUT/monkey" 1 1500 > "$OUT/monkey1.txt" & M=$!
 "$OUT/monkey" 2 1500 > "$OUT/monkey2.txt"
@@ -58,4 +64,8 @@ wait $L || { cat "$OUT/lfo.txt"; exit 1; }
 tail -1 "$OUT/lfo.txt"
 wait $T || { cat "$OUT/dset.txt"; exit 1; }
 tail -1 "$OUT/dset.txt"
+wait $N || { cat "$OUT/link.txt"; exit 1; }
+tail -1 "$OUT/link.txt"
+wait $H || { cat "$OUT/keep.txt"; exit 1; }
+tail -1 "$OUT/keep.txt"
 echo "style $STYLE: passed"

@@ -19,6 +19,9 @@ thanks the work below; each keeps its own licence (see [LICENSE](LICENSE), [LICE
 - ADPCM engine (kept in the tree, off by default: `FELUCCA_ADPCM=1`): its DSP from snes_spc by Shay Green ([LGPL-2.1-or-later](LICENSES/LGPL-2.1-snes_spc.txt)), ported by [ugotworms](https://github.com/ugotworms) (#172)
 - Hardware layer: [felucca-bsp](https://github.com/hugelton/felucca-bsp) ([MPL-2.0](LICENSES/MPL-2.0-felucca-bsp.txt)), maintained by
   [charlesvestal](https://github.com/charlesvestal) and [keremimo](https://github.com/keremimo); its authors in `firmware/bsp/NOTICE`
+- The SMK-37 Pro and Elite: felucca-bsp's branch for that keyboard (MPL-2.0; its authors in `firmware/bsp-smk37/NOTICE`), checked against
+  [makkuro](https://github.com/genkigenki)'s Felucca for the SMK-37 (GPL-3.0) and [fm1-to-smk37](https://github.com/genkigenki/fm1-to-smk37)
+  guide, and M-VAVE's [smk37_open](https://github.com/m-vave/smk37_open) (GPL-3.0)
 - Second core: [Melodee](https://github.com/keremimo/melodee)'s by [keremimo](https://github.com/keremimo), with the start and API of
   [X0X](https://github.com/charlesvestal/fm1-x0x) by [charlesvestal](https://github.com/charlesvestal) (in felucca-bsp); the parts' split,
   measurements and hardening after [Jangada](https://github.com/zednaked/jangada) by [zednaked](https://github.com/zednaked) (GPL-3.0)

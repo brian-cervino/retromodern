@@ -65,7 +65,7 @@ static const p600_ext_t P600_EXT[] = {
     {{0, 84, 80, 60}, {50, 50}, 10, 0, {0, 0, 0}, 2, {0, 1}, {0, 0, 0}, 45, 1, 0, 0, 24, 64},
 };
 /* each program's level in the library's balance, dB (P_SGAIN: tools/level_library.py) */
-static const int8_t P600_LIBGAIN[P600_NLIB] = {6, 2, 9, 7, 6, -8, 1, 5, 0, 3, 5, 6, -7, -4, -1, -8, -12, -5, -5, 1, -7, -5, 8, 2, 5};
+static const int8_t P600_LIBGAIN[P600_NLIB] = {8, 3, 9, 9, 6, -6, 1, 5, -1, 0, 7, 6, -6, -4, -1, -8, -10, -6, -5, 1, -5, -6, 6, 0, 2};
 /* each program's stereo spread, 0..127 (P_SPRD: the bigger tone's, by category) */
 static const uint8_t P600_LIBSPRD[P600_NLIB] = {0, 0, 0, 0, 0, 50, 40, 50, 80, 70, 60, 60, 80, 80, 70, 110, 100, 50, 40, 100, 90, 90, 90, 70, 80};
 /* each program's sub-oscillator, 0..127 (EXTRAS 2 SUB: the library's basses) */

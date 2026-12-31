@@ -135,13 +135,20 @@ static void con_memr(const char *p)
 }
 
 #if FELUCCA_FLASH
+#if BOARD_SMK37
+#define CON_FL_LO 0x9D000u
+#define CON_FL_TXT "0x9D000"
+#else
+#define CON_FL_LO 0x93000u
+#define CON_FL_TXT "0x93000"
+#endif
 static void con_flr(const char *p)                  /* flash read over SPI (no XIP decryption) */
 {
     static uint8_t b[256];
     int ok, ok2;
     uint32_t a = con_num(&p, &ok), n = con_num(&p, &ok2), i;
-    if (!ok || a < 0x93000u || a >= 0x100000u) {
-        con_puts("usage: flr OFFSET [LEN<=256]   (0x93000..0xFFFFF)\r\n");
+    if (!ok || a < CON_FL_LO || a >= 0x100000u) {
+        con_puts("usage: flr OFFSET [LEN<=256]   (" CON_FL_TXT "..0xFFFFF)\r\n");
         return;
     }
     if (!ok2 || !n)
@@ -183,7 +190,9 @@ static void con_uac(void)                              /* USB audio input: strea
     con_kv("uac_stalls", (int32_t)uac.stalls);
     con_kv("uac_adj_up", (int32_t)uac.adj_up);
     con_kv("uac_adj_down", (int32_t)uac.adj_down);
+#if !BOARD_SMK37                                        /* (the newer driver keeps the range only) */
     con_kv("uac_fill", (int32_t)uac.fill_min);
+#endif
     con_kv("uac_fill_lo", uac.fill_lo == 0xFFFFFFFFu ? -1 : (int32_t)uac.fill_lo);
     con_kv("uac_fill_hi", (int32_t)uac.fill_hi);
 }
@@ -258,6 +267,41 @@ static void con_dbg(void)
 #endif
 }
 
+#if BOARD_SMK37
+/* the SMK-37's panel as the scan has it: for a first look at a new unit */
+static void con_inp(void)
+{
+    uint32_t i;
+    con_kv("ticks", (int32_t)fm1_in.ticks);
+    con_kx("keys_c3_g5", fm1_in.keys37_lo);
+    con_kx("keys_gs5_c6", fm1_in.keys37_hi);
+    con_kx("buttons", fm1_in.buttons);
+    con_kx("pads", fm1_in.pads);
+    con_puts("pad rest / last velocity:");
+    for (i = 0; i < FM1_NPAD; i++) {
+        con_putc(' ');
+        con_dec(fm1_in.pbase[i]);
+        con_putc('/');
+        con_dec(fm1_in.pad_vel[i]);
+    }
+    con_puts("\r\nfaders, wheels, pedal, battery:");
+    for (i = 0; i < 4u; i++) {
+        con_putc(' ');
+        con_dec(fm1_in.fader[i]);
+    }
+    for (i = 0; i < 2u; i++) {
+        con_putc(' ');
+        con_dec(fm1_in.wheel[i]);
+    }
+    con_putc(' ');
+    con_dec(fm1_in.pedal_raw);
+    con_putc(' ');
+    con_dec(fm1_in.battery);
+    con_puts("\r\n");
+    con_kv("late_readings", fm1_an.timeouts);
+    con_kv("factory_curves", fm1_in.trim_ok);
+}
+#else
 /* input scan (bsp/boards/fm1/fm1_input.h fm1_in_stat) since the last `inp`, then cleared: tick gaps (= LED
  * on-time of a column), per-column LED share in 1/1000, the tick cost, the dim pulse (its average width and the
  * bits of the 595 shift it spans), encoder transitions */
@@ -320,6 +364,7 @@ static void con_inp(void)
         fm1__unlock(k2);
     }
 }
+#endif
 
 static void con_crash(void)
 {
@@ -332,6 +377,9 @@ static void con_crash(void)
     con_kx("pc", fm1_crash.pc);
     con_kx("rets", fm1_crash.rets);
     con_kx("emu", fm1_crash.emu);
+#if CRASH_LOG
+    con_kx("dbg", fm1_crash.dbg);
+#endif
     con_kx("sp", fm1_crash.sp);
     con_kx("psr", fm1_crash.psr);
     con_kv("uptime_ms", (int32_t)fm1_crash.uptime_ms);
@@ -349,6 +397,7 @@ static void con_params(void)
     }
 }
 
+#if !BOARD_SMK37                                        /* (no analog keys there) */
 /* 1.8 AFTERTOUCH: the readings (keytouch.h), per key of F3 .. C5: its last driven reading and its pressure */
 static void con_at(void)
 {
@@ -365,6 +414,7 @@ static void con_at(void)
         con_puts(k % 5u == 4u ? "\r\n" : " ");
     }
 }
+#endif
 
 static void con_exec(const char *p)
 {
@@ -378,8 +428,10 @@ static void con_exec(const char *p)
         con_crash();
     else if (con_word(&p, "inp"))
         con_inp();
+#if !BOARD_SMK37
     else if (con_word(&p, "at"))
         con_at();
+#endif
     else if (con_word(&p, "params"))
         con_params();
     else if (con_word(&p, "memr"))

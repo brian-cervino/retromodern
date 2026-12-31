@@ -273,6 +273,6 @@ static const jp_ext_t JP_EXT[] = {
     {2, 19, 3, 20, 90, 100, 96, 86, 26, 16, 0, 0, 0, 8},
 };
 /* each program's level in the library's balance, dB (P_SGAIN: tools/level_library.py) */
-static const int8_t JP_LIBGAIN[JP_NLIB] = {3, 2, -3, -4, 4, 7, 3, 4, -4, 0, -6, -4, -5, -4, -4, 1, -5, -5};
+static const int8_t JP_LIBGAIN[JP_NLIB] = {1, 0, 1, 1, 7, 4, 1, 2, 0, 4, -3, -2, -4, -3, -2, 1, -4, -3};
 /* each program's stereo spread, 0..127 (P_SPRD: the bigger tone's, by category) */
 static const uint8_t JP_LIBSPRD[JP_NLIB] = {90, 90, 100, 110, 100, 90, 80, 100, 100, 90, 120, 120, 127, 127, 120, 120, 127, 127};

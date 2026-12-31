@@ -21,7 +21,8 @@
  * fvb_boot finishes the copy at the next power-on, before any autosave can take that sector): never half of one. A
  * wrong CRC commits nothing. An autosave between two requests (it waits 10 s after the last, project.c) takes the
  * sector: WRITE and END find its commit record there and answer 5 (start again). Included by upreset.c. */
-#define FVB_HOME 0xE7000u
+#include "store_map.h"
+#define FVB_HOME SM_VBANK
 #define FVB_INFO 224u                          /* the bank's header; the voices from FVB_VOICES */
 #define FVB_VOICES 256u
 #define FVB_MAGIC 0x56364D46u                  /* "FM6V" */
@@ -76,7 +77,7 @@ static int fvb_prog(uint32_t off, const void *src, uint32_t n)
 static int fvb_valid(uint32_t base, uint32_t slot, st_hdr_t *h)
 {
     const fvb_info_t *in = (const fvb_info_t *)st_buf;
-    if (st_read(base, h, sizeof *h) || h->magic != ST_MAGIC || h->type != OBJ_FM6VB || h->slot != slot ||
+    if (ST_BLIND || st_read(base, h, sizeof *h) || h->magic != ST_MAGIC || h->type != OBJ_FM6VB || h->slot != slot ||
         h->len != FVB_LEN || h->hcrc != st_crc32(h, sizeof *h - 4u) || st_read(base + FVB_INFO, st_buf, FVB_LEN) ||
         st_crc32(st_buf, FVB_LEN) != h->crc)
         return -1;

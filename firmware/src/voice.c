@@ -73,6 +73,13 @@ static __attribute__((noinline)) uint32_t lfo_sync_inc(const track_t *t)   /* (n
     return q * CTL + (r * CTL + CTL) / cyc;
 }
 
+#if BOARD_SMK37                                        /* (the MOD wheel on a sound that does not use its LFO: mod.c) */
+static __attribute__((noinline)) uint32_t smk_lfo_inc(const track_t *t)
+{
+    uint32_t r = smk_mv_r[(uint32_t)(t - trk) % NTRK];
+    return r ? LFO_INC[r] : t->p[P_LSYNC] ? lfo_sync_inc(t) : LFO_INC[t->p[P_LRATE] & 127];
+}
+#endif
 #if FELUCCA_CPU2
 /* the LFO's block, in two: its phase on the part's own core, in track_render (at the RATE the matrix may have moved,
  * mod.c), and the rest after the parts (fx.c mix_block, part by part as before: lfo_rand's shared generator is drawn
@@ -80,7 +87,11 @@ static __attribute__((noinline)) uint32_t lfo_sync_inc(const track_t *t)   /* (n
 OW_RA static void track_lfo_adv(track_t *t)
 {
     uint32_t old = t->lfo_ph;
+#if BOARD_SMK37
+    t->lfo_ph += SK_FAR(smk_lfo_inc)(t);
+#else
     t->lfo_ph += t->p[P_LSYNC] ? SK_FAR(lfo_sync_inc)(t) : LFO_INC[t->p[P_LRATE] & 127];   /* (from RAM: a pointer) */
+#endif
     t->lfo_wrap = t->lfo_ph < old;
 }
 static void track_lfo_end(track_t *t)
@@ -90,6 +101,13 @@ static void track_lfo_end(track_t *t)
         t->lfo_prev = (int16_t)mod_sh(t);               /* mod.c SLEW: it glides on from there */
         t->lfo_rnd = lfo_rand(t);
     }
+#if BOARD_SMK37
+    if (smk_mv_r[(uint32_t)(t - trk) % NTRK]) {         /* (.. at once, whatever its WAVE and FADE are) */
+        t->lfo_val = SINE[t->lfo_ph >> 22];
+        t->lfo_fade = 32767;
+        return;
+    }
+#endif
     t->lfo_val = lfo_wave(t, t->lfo_ph);
     if (t->p[P_LPOL])                                   /* UNI: 0..+1 (the depths reach as far, one way only) */
         t->lfo_val = (t->lfo_val + 32768) >> 1;
@@ -182,6 +200,10 @@ static uint32_t vb_part_fx(const track_t *t)
         c += 12u;
     if (p[P_EQL] | p[P_EQM] | p[P_EQH])
         c += 10u;
+#if BOARD_SMK37
+    if (p[P_TONE])
+        c += 10u;
+#endif
     if (p[P_SPRD] > 0)
         c += 16u;                                       /* WIDTH */
     if (t->engine == ENGI_DRUM && (ow_dfx_any((uint32_t)(t - trk) % NPART) & DFX_SENDS))

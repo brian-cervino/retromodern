@@ -51,7 +51,7 @@
 #define STYLE_EFFECT_TITLE "CIRCUIT"
 #define STYLE_EFFECT_SHORT "CIRC"
 #define STYLE_EFFECT_WORDS "circuit bend"     /* (in GUIDE) */
-#define STYLE_EFFECT_PICK "PICK A CIRCUIT: ALGORITHM"   /* (PERFORM's key for the effect, with none on any track) */
+#define STYLE_EFFECT_PICK "PICK A CIRCUIT: " CN_ALGO   /* (PERFORM's key for the effect, with none on any track) */
 #define STYLE_EFFECT_PLURAL "CIRCUITS"       /* (.. OFF, .. ON) */
 #define STYLE_EFFECT_NAMES \
     "CLEAN", "ADDRESS", "DATA", "CLOCK", "LATCH", "REVERSE", "STUTTER", "WOBBLE", \
@@ -61,6 +61,9 @@
 #define STYLE_WORLD_NAMES \
     "DESERT", "FROST", "GIANT", "HORIZON", "NEBULA", "RIFT", "ETHER", "ORBIT", "TUNNEL", \
     "PULSAR", "PYLONS", "AURORA", "MERIDIAN", "CALDERA", "ASHFALL", "OFF", "CHROMA", "GRID", "WIRE", "STREAM", "SCOPE", "CYCLE", "SCORE", "RANGE", "HALO", "IRIS", "DUST", "VEIL"
+
+/* ARRANGE's rows: the tracks as white numbers, a red box round a muted one */
+#define STYLE_ROW_PLAIN 1
 
 /* what the song view calls the worlds, and the order KNOB 4 turns through them (15: OFF, the track rows) */
 #define STYLE_WORLD_TITLE "WORLD"

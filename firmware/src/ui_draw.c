@@ -1654,6 +1654,10 @@ static void ui_draw(void)
     }
 #endif
     static uint8_t counting;
+#if BOARD_SMK37
+    if (smk_wait)                                       /* (the picture stays: what is on its way opens as the button goes up) */
+        return;
+#endif
     style_apply();
     STYLE_LOOK_FOLLOW();                                /* (before anything is drawn) */
     ui.frame++;
@@ -1664,6 +1668,9 @@ static void ui_draw(void)
     if (!scr_frame())                                   /* MENU > SCREEN OFF: dark (or waking), nothing drawn */
         return;
     ui_draw_page(counting);
+#if BOARD_SMK37
+    smk_box();                                          /* the volume, the faders, SCALE's pads: over any page */
+#endif
     scr_shown();
 }
 static void ui_draw_page(uint32_t counting)

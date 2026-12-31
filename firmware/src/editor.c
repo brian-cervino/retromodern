@@ -75,7 +75,12 @@ static uint32_t ed_unpack7(const uint8_t *a, uint32_t na, uint8_t *out, uint32_t
     }
     return na ? 0u : n;
 }
-static uint8_t ed_smp_buf[512] __attribute__((aligned(4), section(".pool")));
+#if BOARD_SMK37
+#define ED_SMP_BUF 256u                          /* (a frame's piece is never longer; no samples of the user's here: OW_LEAN) */
+#else
+#define ED_SMP_BUF 512u
+#endif
+static uint8_t ed_smp_buf[ED_SMP_BUF] __attribute__((aligned(4), section(".pool")));
 static uint32_t ed_smp_slot(uint32_t k) { return SMP_USER_BASE + k * SMP_USER_SIZE; }
 static void ed_smp_inval(uint32_t k)
 {
