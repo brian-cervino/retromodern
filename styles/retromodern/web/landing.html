@@ -37,6 +37,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .say .tag{font-size:26px;line-height:1.2;font-weight:600;color:var(--mari)}
 .say p{max-width:46ch;font-size:18.5px}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.smk{font-weight:600}.say .smk{font-size:17.5px}.go .smk{margin-top:4px}.go .smk a{color:var(--dark)}
 .hear{align-self:end;padding:0 0 46px;display:grid;gap:14px}
 .scr{display:block;position:relative;width:100%;background:#000;border-radius:10px;overflow:hidden}
 .scr canvas{display:block;margin:0 auto;width:100%;image-rendering:pixelated}
@@ -152,6 +153,7 @@ footer p{max-width:84ch}
       <p class="tag">Indietronica and glitch pop for the <span class="nb">FM-1</span></p>
       <p>Free firmware that turns your <span class="nb">FM-1</span> into a small studio for warm, handmade electronic songs. Write them, play them live, and use RetroFi effects to make any track sound like worn tape, a dusty record or a skipping CD.</p>
       <div class="ctas"><a class="btn pri" href="webapp/installer/">Install on your FM-1</a><a class="btn" href="webapp/emu/">Play it in your browser</a></div>
+      <p class="smk">Also for the <span class="nb">SMK-37</span> Pro and Elite. <a class="nb" href="smk37/">Install on your SMK-37</a></p>
     </div>
     <div class="hear">
       <div class="scr"><canvas id="screen" width="240" height="240" role="img" aria-label="The FM-1's screen, moving with the song"></canvas></div>
@@ -220,7 +222,7 @@ footer p{max-width:84ch}
   <div class="head"><h2>Start your first song</h2></div>
   <ol>
     <li><h3>Try it</h3><p>Play RetroModern with your computer keyboard. You don't need an FM-1.</p><a class="btn dark" href="webapp/emu/">Play it in your browser</a></li>
-    <li><h3>Install it</h3><p>Connect your FM-1 by USB and open the install page in Chrome or Edge. You can back up your songs and sounds there first, and go back to <span class="nb">M-VAVE's</span> own firmware from the same page.</p><a class="btn dark" href="webapp/installer/">Install on your FM-1</a><p>Playing on an SMK-37? <a href="smk37/" style="color:var(--dark)">Get RetroModern for it here</a>.</p></li>
+    <li><h3>Install it</h3><p>Connect your FM-1 by USB and open the install page in Chrome or Edge. You can back up your songs and sounds there first, and go back to <span class="nb">M-VAVE's</span> own firmware from the same page.</p><a class="btn dark" href="webapp/installer/">Install on your FM-1</a><p class="smk">Got an SMK-37? <a class="nb" href="smk37/">Install on your SMK-37</a></p></li>
     <li><h3>Play</h3><p>A new song opens with a bass, tape strings, a lead and drums already loaded. Pick one and start playing.</p><a class="btn dark" href="guide/#start">Read the first steps</a></li>
   </ol>
 </div></section>
@@ -291,7 +293,7 @@ addEventListener('pagehide',halt);
 /* ---- the lanes: in from the left under the words, up beside the screen, out over it. On a phone: in from the left, round, and down beside the screen */
 const COL=['#f0592f','#fbf0dc','#4fc0b2','#f5b338','#f0592f'],DK='#120c08';
 function lanes(){
-  const h=$('listen'),W=h.clientWidth,H=h.clientHeight,b=h.getBoundingClientRect(),s=h.querySelector('.scr').getBoundingClientRect(),y=h.querySelector('.ctas').getBoundingClientRect().bottom-b.top,small=innerWidth<=860;
+  const h=$('listen'),W=h.clientWidth,H=h.clientHeight,b=h.getBoundingClientRect(),s=h.querySelector('.scr').getBoundingClientRect(),y=h.querySelector('.smk').getBoundingClientRect().bottom-b.top,small=innerWidth<=860;
   const sl=s.left-b.left,sr=s.right-b.left,st=s.top-b.top,u=small?16:innerWidth<=1060?22:28,ri=small?26:u*1.5;let o='',e='';
   for(let i=0;i<5;i++){
     let d;const k=(i+.5)*u;
