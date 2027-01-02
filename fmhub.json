@@ -11,6 +11,7 @@
   "image": "docs/card.png",
   "color": "#F0592F",
   "sounds": "CC0: Versilian Studios VSCO 2 Community Edition and VCSL. The tape instruments and pianos are modeled on nine of their notes. Their piano, flute and sax files are in the source, and no recordings are in the firmware. The demo songs are my own. Presets are synth settings, credited in THIRD_PARTY.md.",
+  "verify": "hub-cfcbbc38",
   "smk37": {
     "what": "Built for warm and twee songwriters of indietronica, glitch pop and orchestral indie pop. A four-track synth with 235 patches and 13 drum kits. Wear them in with 16 tape, vinyl and glitch effects, then arrange whole songs into full programmable set lists. Easy to use with minimal menu diving.",
     "install": "https://brian-cervino.github.io/retromodern/smk37/",
